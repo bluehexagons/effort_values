@@ -66,6 +66,8 @@ the tests or build. Preserve the committed data and sprite sheets under
 
 `npm run build` writes the static site to `dist/`. Vite uses relative asset paths, so the output works from a GitHub Pages project subdirectory.
 
+The GitHub Actions workflow verifies and deploys pushes to `main`. Maintainers can also run it manually on `main`. Run the development checks locally before opening a pull request. In **Settings → Actions → General**, keep **Require approval for all external contributors** enabled so fork pull requests that add or change workflows still require maintainer approval.
+
 ## License
 
 The application code is licensed under Apache 2.0; see [LICENSE](LICENSE). The generated data has the licenses described above. Pokémon-related names and images belong to their respective owners.
