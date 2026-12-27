@@ -16,7 +16,10 @@ export class App {
   readonly sessionProfiles = new Map<Generation, AppState>();
   readonly history = new BattleHistory();
   savedOnly = false;
-  page = 0;
+  results: { items: Pokemon[]; matchCount: number } = {
+    items: [],
+    matchCount: 0,
+  };
   private statusTimer?: number;
 
   async initialize(): Promise<void> {
@@ -46,7 +49,6 @@ export class App {
     this.pokemon = pokemon;
     this.state = state;
     this.savedOnly = false;
-    this.page = 0;
     this.sessionProfiles.set(state.generation, state);
     this.persist();
   }

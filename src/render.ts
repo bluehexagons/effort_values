@@ -131,19 +131,31 @@ export const renderTracker = (
 export const renderDetails = (
   pokemon: Pokemon,
   generation: Generation,
-  trainee?: Trainee,
+  dimmed = false,
 ): string => {
   const name = escapeHtml(pokemon.name);
   const url = `https://bulbapedia.bulbagarden.net/wiki/${encodeURIComponent(pokemon.name.split(" (")[0] ?? pokemon.name)}_(Pok%C3%A9mon)`;
   const amount = totalYield(pokemon, generation);
-  return `<div class="details"><div class="identity">${identity(pokemon)}</div>
-    <p>${generation <= 2 ? "Stat experience" : `${amount} EV${amount === 1 ? "" : "s"}`} per battle</p>
-    ${yields(pokemon, generation)}
-    <a target="_blank" rel="noopener noreferrer" href="${url}">${name} on Bulbapedia ${icon("external")}</a>
-    </div>
-    <form id="battle-form">
-      <label>Number of battles<input id="battle-count" type="number" inputmode="numeric" min="1" max="${MAX_BATTLES}" required value="1"></label>
-      <button class="primary" type="submit">${icon("plus")}${trainee ? `Add to ${traineeName(trainee)}` : "Choose trainee"}</button>
-    </form>
-    <button id="train-this" class="plain text-action">Add ${name} as a trainee</button>`;
+  return `<h3><a target="_blank" rel="noopener noreferrer" href="${url}" title="View ${name} on Bulbapedia" aria-label="${name} on Bulbapedia">${name} ${icon("external")}</a><small>#${pokemon.dex}</small></h3>
+    <p>${dimmed ? "Outside filters · " : ""}${generation <= 2 ? "Stat experience" : `${amount} EV${amount === 1 ? "" : "s"}`} per battle</p>
+    ${yields(pokemon, generation)}`;
 };
+
+export const renderBrowser = (multiple: boolean, trainee?: Trainee): string =>
+  `<div id="dex-browser">
+    <div id="detail-art">
+      <div class="scene" aria-hidden="true"></div>
+      ${
+        multiple
+          ? `<button class="previous" aria-label="Previous Pokémon" aria-keyshortcuts="ArrowLeft">${icon("left")}</button>
+      <button class="next" aria-label="Next Pokémon" aria-keyshortcuts="ArrowRight">${icon("right")}</button>`
+          : ""
+      }
+    </div>
+    <div class="details" aria-live="polite" aria-atomic="true"></div>
+  </div>
+  <form id="battle-form">
+    <label>Battles<input aria-label="Number of battles" id="battle-count" type="number" inputmode="numeric" min="1" max="${MAX_BATTLES}" required value="1"></label>
+    <button class="primary" type="submit">${icon("plus")}${trainee ? `Add to ${traineeName(trainee)}` : "Choose trainee"}</button>
+  </form>
+  <button id="train-this" class="plain text-action"></button>`;

@@ -1,0 +1,116 @@
+import type { App } from "./app.ts";
+import { byId, closeDialog, openDialog } from "./dom.ts";
+import { renderBrowser, renderDetails } from "./render.ts";
+import { focusResult } from "./result-list.ts";
+import { drawPokemonScene } from "./scene.ts";
+import { editTrainee } from "./trainees.ts";
+import type { Pokemon } from "./types.ts";
+
+export const showDetails = (
+  app: App,
+  entry: Pokemon,
+  addBattle: (entry: Pokemon, count: number) => void,
+): void => {
+  const { items, matchCount } = app.results;
+  let index = items.indexOf(entry);
+  if (index < 0) return;
+  const multiple = items.length > 1;
+  openDialog(
+    'Battle Pokédex <span id="detail-position"></span>',
+    renderBrowser(multiple, app.selectedTrainee()),
+  );
+  const dialog = byId<HTMLDialogElement>("dialog");
+  const browser = byId("dex-browser");
+  const prev = browser.querySelector<HTMLButtonElement>(".previous");
+  const next = browser.querySelector<HTMLButtonElement>(".next");
+  const train = byId("train-this");
+  const position = byId("detail-position");
+  const update = () => {
+    const current = items[index]!;
+    position.textContent = multiple
+      ? `${(index + 1).toLocaleString("en-US")} of ${items.length.toLocaleString("en-US")}`
+      : "";
+    const canvas = document.createElement("canvas");
+    canvas.width = 132;
+    canvas.height = 64;
+    // A slow sprite request can only paint its own (possibly detached) canvas.
+    browser.querySelector(".scene")!.replaceChildren(canvas);
+    const ctx = canvas.getContext("2d");
+    if (ctx) void drawPokemonScene(ctx, current.dex);
+    browser.querySelector(".details")!.innerHTML = renderDetails(
+      current,
+      app.state.generation,
+      index >= matchCount,
+    );
+    train.textContent = `Add ${current.name} as a trainee`;
+    if (prev && next) {
+      prev.disabled = index === 0;
+      next.disabled = index === items.length - 1;
+      prev.title = items[index - 1]?.name ?? "First result";
+      next.title = items[index + 1]?.name ?? "Last result";
+    }
+  };
+  const move = (step: number) => {
+    if (!items[index + step]) return;
+    index += step;
+    const focus = document.activeElement;
+    update();
+    if (focus instanceof HTMLAnchorElement)
+      browser.querySelector("a")?.focus({ preventScroll: true });
+    if (focus === prev && prev?.disabled) next?.focus({ preventScroll: true });
+    if (focus === next && next?.disabled) prev?.focus({ preventScroll: true });
+  };
+  update();
+  prev?.addEventListener("click", () => move(-1));
+  next?.addEventListener("click", () => move(1));
+  const onKey = (event: KeyboardEvent) => {
+    if (
+      !browser.isConnected ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.target instanceof HTMLInputElement
+    )
+      return;
+    if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+      event.preventDefault();
+      move(event.key === "ArrowLeft" ? -1 : 1);
+    }
+  };
+  dialog.addEventListener("keydown", onKey);
+  dialog.addEventListener(
+    "close",
+    () => {
+      dialog.removeEventListener("keydown", onKey);
+      if (!dialog.open && app.results.items === items) focusResult(app, index);
+    },
+    { once: true },
+  );
+
+  let start: Touch | undefined;
+  browser.addEventListener(
+    "touchstart",
+    (event) => {
+      start = event.touches.length === 1 ? event.touches[0] : undefined;
+    },
+    { passive: true },
+  );
+  browser.addEventListener("touchend", (event) => {
+    const end = event.changedTouches[0];
+    if (!start || !end) return;
+    const dx = end.clientX - start.clientX;
+    const dy = end.clientY - start.clientY;
+    start = undefined;
+    if (Math.abs(dx) >= 44 && Math.abs(dx) > Math.abs(dy) * 1.5)
+      move(dx < 0 ? 1 : -1);
+  });
+  train.addEventListener("click", () =>
+    editTrainee(app, { species: items[index]! }),
+  );
+  byId("battle-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const count = byId<HTMLInputElement>("battle-count").valueAsNumber;
+    closeDialog();
+    addBattle(items[index]!, count);
+  });
+};

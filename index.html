@@ -96,7 +96,18 @@
           ></div>
           <div class="panel dex-panel">
             <div class="list-head">
-              <span id="count" role="status">Loading…</span>
+              <div class="result-count">
+                <span id="count" role="status">Loading…</span>
+                <button
+                  id="back-to-top"
+                  class="plain"
+                  aria-label="Back to first result"
+                  title="Back to first result"
+                  hidden
+                >
+                  <span data-icon="down"></span>
+                </button>
+              </div>
               <span id="yield-label">EV yield</span>
               <div class="sorting">
                 <button
@@ -112,8 +123,12 @@
                 </div>
               </div>
             </div>
-            <div id="result-list"></div>
-            <nav id="pagination" aria-label="Result pages"></nav>
+            <div
+              id="result-list"
+              role="region"
+              aria-label="Pokédex results"
+              tabindex="0"
+            ></div>
             <button id="clear-saved" class="plain danger" hidden>
               Clear saved list
             </button>

@@ -1,12 +1,11 @@
 import type { App } from "./app.ts";
 import { byId, setInput } from "./dom.ts";
-import { icon } from "./icons.ts";
-import { renderResult, renderTracker, statLabel } from "./render.ts";
+import { renderTracker, statLabel } from "./render.ts";
 import { drawScene } from "./scene.ts";
-import { matchesPokemon, sortPokemon } from "./search.ts";
+import { searchResults } from "./search.ts";
+import { showResults } from "./result-list.ts";
 import { statLabels, statsForGeneration, type AppState } from "./types.ts";
 
-const PAGE_SIZE = 24;
 export const activeFilters = (state: AppState) =>
   statsForGeneration(state.generation).filter(
     (stat) =>
@@ -102,7 +101,7 @@ export const updateSaved = (app: App): void => {
     !app.savedOnly || !app.state.quickReference.length;
 };
 
-export const renderResults = (app: App): void => {
+export const renderResults = (app: App, keepPosition = false): void => {
   const state = app.state;
   updateSaved(app);
   updateFilters(state);
@@ -112,46 +111,6 @@ export const renderResults = (app: App): void => {
   direction.classList.toggle("descending", state.sortDescending);
   direction.title = state.sortDescending ? "Sort ascending" : "Sort descending";
   direction.setAttribute("aria-label", direction.title);
-  const saved = new Set(state.quickReference);
-  const source = app.savedOnly
-    ? app.pokemon.filter((entry) => saved.has(entry.id))
-    : app.pokemon;
-  const matching = source.filter((entry) => matchesPokemon(entry, state));
-  const items = sortPokemon(matching, state);
-  if (state.showNonMatches) {
-    const matched = new Set(matching);
-    items.push(
-      ...sortPokemon(
-        source.filter((entry) => !matched.has(entry)),
-        state,
-      ),
-    );
-  }
-  const pages = Math.ceil(items.length / PAGE_SIZE);
-  app.page = Math.max(0, Math.min(app.page, pages - 1));
-  const start = app.page * PAGE_SIZE;
-  byId("count").textContent =
-    `${matching.length.toLocaleString("en-US")} Pokémon`;
-  const emptySaved = app.savedOnly && !saved.size;
-  byId("result-list").innerHTML = items.length
-    ? items
-        .slice(start, start + PAGE_SIZE)
-        .map((entry, index) =>
-          renderResult(
-            entry,
-            state.generation,
-            start + index >= matching.length,
-            saved.has(entry.id),
-          ),
-        )
-        .join("")
-    : `<div class="empty"><strong>${emptySaved ? "No saved Pokémon yet" : "No matching Pokémon"}</strong>
-      ${emptySaved ? "Use the star next to a Pokémon to save it here." : "Try a different name or stat."}
-      <button class="outline" data-action="clear-search">${emptySaved ? "Browse Pokédex" : "Clear search and filters"}</button></div>`;
-  byId("pagination").innerHTML =
-    pages > 1
-      ? `<button class="outline" data-action="previous" ${app.page === 0 ? "disabled" : ""}>${icon("left")}Previous</button>
-    <span>${app.page + 1} / ${pages}</span>
-    <button class="outline" data-action="next" ${app.page === pages - 1 ? "disabled" : ""}>Next${icon("right")}</button>`
-      : "";
+  app.results = searchResults(app.pokemon, state, app.savedOnly);
+  showResults(app, keepPosition);
 };

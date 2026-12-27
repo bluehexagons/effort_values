@@ -1,6 +1,7 @@
 import type { App } from "./app.ts";
-import { byId, closeDialog, openDialog } from "./dom.ts";
-import { renderDetails } from "./render.ts";
+import { showDetails } from "./details.ts";
+import { byId } from "./dom.ts";
+import { focusResult } from "./result-list.ts";
 import { chooseTrainee, editTrainee, updateTeam } from "./trainees.ts";
 import { emptyEvs, MAX_QUICK_REFERENCE, type Pokemon } from "./types.ts";
 import { renderResults, updateSaved } from "./view.ts";
@@ -20,8 +21,15 @@ export const bindWorkspace = (app: App): void => {
     }
     app.persist();
     if (app.savedOnly) {
-      renderResults(app);
-      byId("saved").focus({ preventScroll: true });
+      const position = app.results.items.indexOf(entry);
+      renderResults(app, true);
+      if (app.results.items.length)
+        focusResult(
+          app,
+          Math.min(position, app.results.items.length - 1),
+          "reference",
+        );
+      else byId("saved").focus({ preventScroll: true });
     } else {
       updateSaved(app);
       button.setAttribute("aria-pressed", String(index < 0));
@@ -57,32 +65,20 @@ export const bindWorkspace = (app: App): void => {
     app.status(`${trainee.name || "Trainee"} gained ${gained} ${unit}`, true);
   };
 
-  const showDetails = (entry: Pokemon): void => {
-    openDialog(
-      "Battle details",
-      renderDetails(entry, app.state.generation, app.selectedTrainee()),
-    );
-    byId("train-this").addEventListener("click", () =>
-      editTrainee(app, { species: entry }),
-    );
-    byId("battle-form").addEventListener("submit", (event) => {
-      event.preventDefault();
-      const count = byId<HTMLInputElement>("battle-count").valueAsNumber;
-      closeDialog();
-      addBattle(entry, count);
-    });
-  };
-
   document.addEventListener("click", (event) => {
     if (!(event.target instanceof Element)) return;
-    const button = event.target.closest<HTMLButtonElement>("[data-action]");
+    const button =
+      event.target.closest<HTMLButtonElement>("[data-action]") ??
+      event.target
+        .closest(".result")
+        ?.querySelector<HTMLButtonElement>('[data-action="details"]');
     if (!button) return;
     const action = button.dataset.action;
     const id = button.closest<HTMLElement>("[data-id]")?.dataset.id;
     const entry = id && app.pokemonById(id);
     const trainee = app.selectedTrainee();
     if (entry && action === "reference") toggleSaved(entry, button);
-    if (entry && action === "details") showDetails(entry);
+    if (entry && action === "details") showDetails(app, entry, addBattle);
     if (entry && action === "yield") addBattle(entry);
     if (action === "add-trainee") editTrainee(app);
     if (action === "edit-trainee" && trainee) editTrainee(app, { trainee });

@@ -458,6 +458,7 @@ kbd {
   min-height: 36px;
 }
 .result {
+  cursor: pointer;
   min-height: 76px;
   border-top: 1px solid var(--line);
   padding-block: 9px;
@@ -576,14 +577,51 @@ kbd {
     color: white;
   }
 }
-#pagination:not(:empty) {
+#results {
+  display: grid;
+  grid-template-rows: auto auto auto minmax(0, 1fr);
+  max-height: max(540px, calc(100dvh - 137px));
+}
+.dex-panel {
   display: flex;
-  justify-content: space-between;
+  flex-direction: column;
+}
+.list-head,
+#clear-saved {
+  flex: none;
+}
+.result-count {
+  display: flex;
   align-items: center;
-  padding: 16px var(--inset);
-  border-top: 1px solid var(--line);
-  color: var(--muted);
-  font-size: 14px;
+  gap: 6px;
+}
+#back-to-top {
+  width: 36px;
+  color: var(--blue);
+}
+#back-to-top .icon {
+  transform: rotate(180deg);
+}
+#result-list {
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-color: #afbdd4 transparent;
+  scrollbar-width: thin;
+  --row-height: 76px;
+}
+#result-list:focus-visible {
+  outline-offset: -3px;
+}
+#result-list > [data-start]:empty {
+  height: calc(var(--rows) * var(--row-height));
+}
+#result-list.stat-experience {
+  --row-height: 90px;
+}
+@media (max-height: 680px) {
+  #result-list {
+    overscroll-behavior-y: auto;
+  }
 }
 .drop-target {
   outline: 3px dashed var(--blue);
@@ -937,23 +975,107 @@ dialog button.primary {
 .team + button {
   width: 100%;
 }
+dialog:has(#dex-browser) {
+  width: min(448px, 94%);
+  margin: max(4dvh, 50dvh - 276px) auto auto;
+  overscroll-behavior: contain;
+}
+#dialog-body:has(#dex-browser) {
+  padding-block: 14px 18px;
+}
+#dialog-body:has(#dex-browser) .dialog-header {
+  margin-bottom: 12px;
+}
+#detail-position {
+  font-variant-numeric: tabular-nums;
+  font-size: 14px;
+  color: var(--muted);
+  font-weight: 750;
+  letter-spacing: normal;
+}
+#dialog-title:has(#detail-position) {
+  gap: 12px;
+  flex-wrap: wrap;
+  row-gap: 3px;
+}
+#dex-browser {
+  touch-action: pan-y pinch-zoom;
+}
+#detail-art {
+  position: relative;
+  max-width: 396px;
+  margin: auto;
+}
+#detail-art .scene {
+  --zoom: 3;
+  height: 142px;
+  border-radius: 13px;
+}
+#detail-art button {
+  position: absolute;
+  top: calc(50% - 22px);
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: var(--ink);
+  box-shadow: 0 2px 6px rgb(15 36 70 / 22%);
+}
+#detail-art .previous {
+  left: 12px;
+}
+#detail-art .next {
+  right: 12px;
+}
+#detail-art .icon {
+  width: 24px;
+  height: 24px;
+}
+#detail-art button:disabled {
+  opacity: 0.6;
+}
+@media (hover: hover) {
+  #detail-art button:not(:disabled):hover {
+    background: var(--blue);
+    color: white;
+  }
+}
 .details {
-  gap: 10px;
-  margin-bottom: 18px;
+  gap: 7px;
   border-bottom: 1px solid var(--line);
-  padding-bottom: 18px;
-  justify-items: start;
+  margin-bottom: 16px;
+  padding-block: 14px 18px;
+  text-align: center;
+}
+.details h3 {
+  font-size: 22px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.details h3 small {
+  font-size: 15px;
+  color: var(--muted);
+  margin-left: 10px;
+  white-space: nowrap;
 }
 .details a {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 14px;
-  margin-top: 6px;
+  text-decoration: none;
+  color: var(--ink);
+}
+.details a:hover {
+  color: var(--blue);
 }
 .details .icon {
-  width: 16px;
-  height: 16px;
+  width: 15px;
+  height: 15px;
+  color: var(--blue);
+}
+.details .yields {
+  justify-content: center;
+}
+#battle-form {
+  grid-template-columns: 100px minmax(0, 1fr);
+  align-items: end;
+  gap: 12px;
 }
 #train-this {
   width: 100%;
@@ -1047,6 +1169,12 @@ dialog button.primary {
   }
 }
 @media (max-width: 940px) {
+  #results {
+    max-height: max(450px, calc(100dvh - 232px));
+  }
+  .layout:has(.expanded) #result-list {
+    overscroll-behavior-y: auto;
+  }
   .container {
     width: min(92%, 730px);
   }
@@ -1184,6 +1312,9 @@ dialog button.primary {
   }
 }
 @media (max-width: 700px) {
+  #result-list.stat-experience {
+    --row-height: 136px;
+  }
   :root {
     --inset: 14px;
   }
@@ -1342,6 +1473,9 @@ dialog button.primary {
   }
 }
 @media (max-width: 520px) {
+  #results {
+    max-height: max(450px, calc(100dvh - 212px));
+  }
   .header-content {
     height: 62px;
     gap: 6px;
@@ -1424,6 +1558,16 @@ dialog button.primary {
   }
 }
 @media (max-width: 380px) {
+  #dialog-title:has(#detail-position) {
+    font-size: 20px;
+    gap: 6px;
+  }
+  #detail-position {
+    font-size: 12px;
+  }
+  #battle-form {
+    grid-template-columns: 80px minmax(0, 1fr);
+  }
   :root {
     --inset: 10px;
   }

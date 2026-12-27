@@ -59,3 +59,23 @@ export const sortPokemon = (
     return comparison * direction || left.name.localeCompare(right.name);
   });
 };
+
+// The list and the detail browser must use the same ordering, including forms.
+export const searchResults = (
+  pokemon: readonly Pokemon[],
+  state: AppState,
+  savedOnly: boolean,
+) => {
+  const saved = new Set(state.quickReference);
+  const matches: Pokemon[] = [];
+  const dimmed: Pokemon[] = [];
+  for (const entry of pokemon) {
+    if (savedOnly && !saved.has(entry.id)) continue;
+    if (matchesPokemon(entry, state)) matches.push(entry);
+    else if (state.showNonMatches) dimmed.push(entry);
+  }
+  return {
+    items: sortPokemon(matches, state).concat(sortPokemon(dimmed, state)),
+    matchCount: matches.length,
+  };
+};

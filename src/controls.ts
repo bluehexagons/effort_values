@@ -2,6 +2,7 @@ import type { App } from "./app.ts";
 import { byId, closeDialog, openDialog, setInput } from "./dom.ts";
 import { generationNote } from "./generation.ts";
 import { escapeHtml, statLabel } from "./render.ts";
+import { focusResult } from "./result-list.ts";
 import { filterPattern } from "./state-validation.ts";
 import { clearStoredState, encodeState } from "./storage.ts";
 import {
@@ -74,6 +75,7 @@ const showHelp = (app: App): void => {
     `<div class="help">
     <p><b>Pick a trainee.</b> Select the name to switch trainees, or use Edit to change species, nickname or totals. Each generation saves separately in this browser.</p>
     <p><b>Find an opponent.</b> Search by name or number, tap a stat for positive yields, or star Pokémon you battle often.</p>
+    <p><b>Browse the Pokédex.</b> Scroll through the results or open a Pokémon and swipe across the picture. The arrows and left/right keys follow your current sort and filters.</p>
     <p><b>Record a battle.</b> Use Add once per win. Select a Pokémon’s name to add several battles. Undo reverses the last entry for that trainee during this session.</p>
     <h3>Generation ${app.state.generation}</h3>
     <p>${generationNote(app.state.generation)}</p>
@@ -98,7 +100,6 @@ const showHelp = (app: App): void => {
     app.sessionProfiles.clear();
     app.state = defaultState(app.state.generation);
     app.sessionProfiles.set(app.state.generation, app.state);
-    app.page = 0;
     app.savedOnly = false;
     syncControls(app);
     app.status("Local data cleared");
@@ -107,11 +108,40 @@ const showHelp = (app: App): void => {
 
 export const bindControls = (app: App): void => {
   const refresh = (): void => {
-    app.page = 0;
     renderResults(app);
     app.persist();
   };
   const search = byId<HTMLInputElement>("search");
+  const list = byId("result-list");
+  const top = byId("back-to-top");
+  list.addEventListener("scroll", () => {
+    top.hidden = list.scrollTop < list.clientHeight;
+  });
+  top.addEventListener("click", () => {
+    list.scrollTop = 0;
+    list.focus({ preventScroll: true });
+  });
+  list.addEventListener("keydown", (event) => {
+    if (
+      !app.results.items.length ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey
+    )
+      return;
+    const button =
+      event.target instanceof HTMLButtonElement ? event.target : null;
+    const id = button?.closest<HTMLElement>("[data-id]")?.dataset.id;
+    const index = app.results.items.findIndex((entry) => entry.id === id);
+    let target: number;
+    if (event.key === "Home") target = 0;
+    else if (event.key === "End") target = app.results.items.length - 1;
+    else if (index >= 0 && event.key === "ArrowUp") target = index - 1;
+    else if (index >= 0 && event.key === "ArrowDown") target = index + 1;
+    else return;
+    event.preventDefault();
+    focusResult(app, target, button?.dataset.action);
+  });
   search.addEventListener("input", () => {
     app.state.query = search.value;
     refresh();
@@ -131,7 +161,6 @@ export const bindControls = (app: App): void => {
   });
   byId("saved").addEventListener("click", () => {
     app.savedOnly = !app.savedOnly;
-    app.page = 0;
     renderResults(app);
   });
   byId("clear-saved").addEventListener("click", () => {
@@ -159,14 +188,6 @@ export const bindControls = (app: App): void => {
       if (!app.state.quickReference.length) app.savedOnly = false;
       refresh();
       search.focus();
-    }
-    if (action === "next" || action === "previous") {
-      app.page += action === "next" ? 1 : -1;
-      renderResults(app);
-      byId("results").scrollIntoView();
-      byId("result-list")
-        .querySelector<HTMLElement>("button")
-        ?.focus({ preventScroll: true });
     }
   });
   const sort = byId<HTMLSelectElement>("result-sort");

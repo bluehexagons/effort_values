@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { renderResult, renderTracker, traineeSprite } from "./render.ts";
+import {
+  renderBrowser,
+  renderDetails,
+  renderResult,
+  renderTracker,
+  traineeSprite,
+} from "./render.ts";
 import { emptyEvs, type Pokemon } from "./types.ts";
 
 const pikachu: Pokemon = {
@@ -68,6 +74,25 @@ describe("result rendering", () => {
     expect(renderResult(pikachu, 4, false, false)).toContain(
       'aria-pressed="false" aria-label="Save Pikachu"',
     );
+  });
+});
+
+describe("Pokédex details", () => {
+  it("only offers directional controls when another result exists", () => {
+    const browser = renderBrowser(true);
+    expect(browser).toContain('aria-label="Previous Pokémon"');
+    expect(browser).toContain('aria-label="Next Pokémon"');
+    expect(renderBrowser(false)).not.toContain("aria-keyshortcuts");
+  });
+
+  it("shows the current yield model and marks results outside the filters", () => {
+    const modern = renderDetails(pikachu, 9);
+    expect(modern).toContain("2 EVs per battle");
+    expect(modern).toContain("#025");
+    expect(modern).not.toContain("Outside filters");
+    const legacy = renderDetails(pikachu, 1, true);
+    expect(legacy).toContain("Stat experience per battle");
+    expect(legacy).toContain("Outside filters");
   });
 });
 

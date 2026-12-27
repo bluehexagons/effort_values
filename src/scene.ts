@@ -22,21 +22,31 @@ const loadImage = (url: string) => {
   return result;
 };
 
-// Composite at native resolution so fractional display scales can only round
-// a pixel boundary once, even where the sprite overlaps the meadow.
-export const drawScene = async (
-  ctx: Pick<CanvasRenderingContext2D, "drawImage" | "fillStyle" | "fillRect">,
+type SceneContext = Pick<
+  CanvasRenderingContext2D,
+  "drawImage" | "fillStyle" | "fillRect"
+>;
+
+export const drawScene = (
+  ctx: SceneContext,
   trainee: Trainee | undefined,
   pokemon: readonly Pokemon[],
-) => {
-  const sheet =
-    trainee && spriteForDex(traineeSprite(trainee, pokemon)?.dex ?? "");
+) =>
+  drawPokemonScene(
+    ctx,
+    trainee && (traineeSprite(trainee, pokemon)?.dex ?? ""),
+  );
+
+// Composite at native resolution so fractional display scales can only round
+// a pixel boundary once, even where the sprite overlaps the meadow.
+export const drawPokemonScene = async (ctx: SceneContext, dex?: string) => {
+  const sheet = dex && spriteForDex(dex);
   const [meadow, sprite] = await Promise.all([
     loadImage(`${import.meta.env.BASE_URL}meadow.png`),
     sheet && loadImage(sheet.url),
   ]);
   if (meadow) ctx.drawImage(meadow, 0, 0);
-  if (!trainee) return;
+  if (dex === undefined) return;
 
   if (sheet && sprite) {
     const size = spriteCellSize;

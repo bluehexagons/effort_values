@@ -3,6 +3,7 @@ import {
   matchesFilter,
   matchesName,
   matchesPokemon,
+  searchResults,
   sortPokemon,
 } from "./search.ts";
 import { defaultState, type Pokemon } from "./types.ts";
@@ -29,6 +30,63 @@ describe("yield filters", () => {
     expect(matchesFilter(2, "3-")).toBe(true);
     expect(matchesFilter(2, "*")).toBe(true);
     expect(matchesFilter(2, "oops")).toBe(false);
+  });
+});
+
+describe("Pokédex browsing order", () => {
+  const raichu = { ...pikachu, id: "026", dex: "026", name: "Raichu" };
+  const alolan = { ...raichu, id: "026-alola", name: "Raichu (Alolan Form)" };
+  const starters = [pikachu, alolan, raichu];
+
+  it("keeps saved forms separate and follows the active search and direction", () => {
+    const state = defaultState(9);
+    state.sortKey = "name";
+    state.sortDescending = true;
+    state.query = "chu";
+    state.quickReference = [pikachu.id, alolan.id];
+    expect(searchResults(starters, state, true)).toEqual({
+      items: [alolan, pikachu],
+      matchCount: 2,
+    });
+    state.query = "rai";
+    expect(searchResults(starters, state, false).items).toEqual([
+      alolan,
+      raichu,
+    ]);
+  });
+
+  it("places dimmed entries after the matches, in the same sort order", () => {
+    const state = defaultState(9);
+    state.filterEnabled = true;
+    state.filters.speed = "2";
+    state.sortKey = "speed";
+    state.sortDescending = true;
+    const slow = { ...alolan, evs: { ...alolan.evs, speed: 1 } };
+    const fast = { ...raichu, evs: { ...raichu.evs, speed: 3 } };
+    const entries = [slow, fast, pikachu];
+    expect(searchResults(entries, state, false).items).toEqual([pikachu]);
+    state.showNonMatches = true;
+    expect(searchResults(entries, state, false)).toEqual({
+      items: [pikachu, fast, slow],
+      matchCount: 1,
+    });
+  });
+
+  it("returns every result across the former page boundary", () => {
+    const species = Array.from({ length: 151 }, (_, index) => ({
+      ...pikachu,
+      id: String(index + 1),
+      dex: String(index + 1),
+    }));
+    const state = defaultState(1);
+    const { items, matchCount } = searchResults(
+      species.toReversed(),
+      state,
+      false,
+    );
+    expect(items).toEqual(species);
+    expect(matchCount).toBe(151);
+    expect(searchResults(species, state, true).items).toEqual([]);
   });
 });
 
