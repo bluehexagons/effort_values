@@ -57,6 +57,25 @@ export const totalStats = (trainee: Trainee, generation: Generation): number =>
   );
 
 export const MAX_BATTLES = 999;
+
+export const calculateBattleBatch = (
+  trainee: Trainee,
+  pokemon: Pokemon,
+  generation: Generation,
+  count: number,
+): { evs: Trainee["evs"]; gained: number } => {
+  const after = { ...trainee, evs: { ...trainee.evs } };
+  let gained = 0;
+  if (Number.isInteger(count) && count >= 1 && count <= MAX_BATTLES) {
+    for (let i = 0; i < count; i++) {
+      const gain = recordBattleYield(after, pokemon, generation);
+      if (!gain) break;
+      gained += gain;
+    }
+  }
+  return { evs: after.evs, gained };
+};
+
 interface Battle {
   before: Trainee["evs"];
   source: string;
@@ -75,15 +94,15 @@ export class BattleHistory {
     generation: Generation,
     count = 1,
   ): number {
-    if (!Number.isInteger(count) || count < 1 || count > MAX_BATTLES) return 0;
-    const before = { ...trainee.evs };
-    let gained = 0;
-    for (let i = 0; i < count; i++) {
-      const gain = recordBattleYield(trainee, pokemon, generation);
-      if (!gain) break;
-      gained += gain;
-    }
+    const { evs, gained } = calculateBattleBatch(
+      trainee,
+      pokemon,
+      generation,
+      count,
+    );
     if (gained) {
+      const before = { ...trainee.evs };
+      Object.assign(trainee.evs, evs);
       const entries = this.entries.get(trainee) ?? [];
       entries.push({ before, source: pokemon.name, count, gained });
       if (entries.length > 50) entries.shift();

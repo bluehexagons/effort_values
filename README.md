@@ -15,7 +15,7 @@ The lists contain species and forms from a generation, not game-specific encount
 1. Choose a generation. New profiles start with a zero-point Pikachu. Use **Edit** to change its species, nickname or totals. Select the trainee name to switch or add trainees.
 2. Search by name or Pokédex number, or press `/` to jump to search. Select a stat for positive yields. **Filters** combines stats and accepts exact values, minimums like `2+` and maximums like `1-`.
 3. Scroll inside the Pokédex to browse all results. Select a row to open its details. Swipe across the picture, use the arrow buttons or press the left and right arrow keys to browse in the current search and sort order. Closing the details returns you to the last Pokémon you viewed.
-4. Use **+** on a result to record one battle for the active trainee. Open its details for multiple battles or to add it as a trainee. Star common opponents and use **Saved** to filter the list.
+4. Use **+** on a result to record one battle for the active trainee. Open its details for multiple battles or to add it as a trainee. The batch preview shows the points the trainee can gain within their current training limits. Star common opponents and use **Saved** to filter the list.
 5. Check progress in the tracker. On phones, **Stats** expands the breakdown. **Undo** reverses one entry, including a whole batch. Each trainee keeps up to 50 undo steps in the current session. Reloading the page, resetting totals or manually changing them clears the corresponding undo history.
 6. **Share setup** copies a snapshot of the current generation, including nicknames, totals, saved Pokémon and search settings. Opening a link asks before replacing local progress for that generation. Undo history stays private.
 

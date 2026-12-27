@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { BattleHistory, recordBattleYield } from "./training.ts";
+import {
+  BattleHistory,
+  calculateBattleBatch,
+  recordBattleYield,
+} from "./training.ts";
 import { emptyEvs, type Pokemon, type Trainee } from "./types.ts";
 
 const trainee = (): Trainee => ({ id: "one", name: "One", evs: emptyEvs() });
@@ -50,7 +54,11 @@ describe("battle history", () => {
     Object.assign(target.evs, { hp: 252, attack: 252, defense: 3 });
     const before = { ...target.evs };
     const mixed = source({ speed: 1, specialAttack: 1 });
+    const preview = calculateBattleBatch(target, mixed, 9, 10);
+    expect(preview.gained).toBe(3);
+    expect(target.evs).toEqual(before);
     expect(history.record(target, mixed, 9, 10)).toBe(3);
+    expect(target.evs).toEqual(preview.evs);
     expect(target.evs.speed).toBe(2);
     expect(target.evs.specialAttack).toBe(1);
     expect(history.record(target, mixed, 9)).toBe(0);

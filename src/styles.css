@@ -1085,6 +1085,26 @@ dialog:has(#dex-browser) {
   align-items: end;
   gap: 12px;
 }
+#log-battle[aria-disabled="true"] {
+  background: var(--blue);
+  cursor: default;
+  opacity: 0.58;
+  transform: none;
+}
+#battle-preview:not(:empty) {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #f4f7fc;
+}
+#battle-preview p {
+  font-size: 13px;
+}
+#battle-preview strong {
+  color: var(--ink);
+}
 #train-this {
   width: 100%;
   margin-top: 8px;

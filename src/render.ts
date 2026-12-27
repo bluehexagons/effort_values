@@ -1,8 +1,9 @@
 import { totalYield } from "./data.ts";
 import { icon } from "./icons.ts";
 import { spriteForDex } from "./sprites.ts";
-import { MAX_BATTLES, totalStats } from "./training.ts";
+import { calculateBattleBatch, MAX_BATTLES, totalStats } from "./training.ts";
 import {
+  emptyEvs,
   type Generation,
   type Pokemon,
   statCap,
@@ -31,13 +32,14 @@ export const sprite = (pokemon?: Pokemon): string => {
 export const statLabel = (stat: StatKey): string =>
   `<span class="stat ${stat}">${icon(stat)}${statLabels[stat]}</span>`;
 
-const yields = (pokemon: Pokemon, generation: Generation): string => {
+const yields = (evs: Pokemon["evs"], generation: Generation): string => {
   const badges = statsForGeneration(generation)
-    .filter((stat) => pokemon.evs[stat] > 0)
-    .map(
-      (stat) =>
-        `<span class="yield ${stat}">+${pokemon.evs[stat]} ${statLabels[stat]}</span>`,
-    );
+    .filter((stat) => evs[stat] > 0)
+    .map((stat) => {
+      const value = evs[stat];
+      const amount = value < 1000 ? value : value.toLocaleString("en-US");
+      return `<span class="yield ${stat}">+${amount} ${statLabels[stat]}</span>`;
+    });
   return `<span class="yields">${badges.join("") || "No yield"}</span>`;
 };
 
@@ -56,7 +58,7 @@ export const renderResult = (
     : "";
   return `<article class="result${generation <= 2 ? " legacy" : ""}${dimmed ? " dim" : ""}" data-id="${pokemon.id}" draggable="true">
     <button class="identity plain" data-action="details" title="View ${name} or log multiple battles"${detailLabel}>${identity(pokemon)}</button>
-    ${yields(pokemon, generation)}
+    ${yields(pokemon.evs, generation)}
     <div class="result-actions">
       <button class="plain favorite" data-action="reference" aria-pressed="${saved}" aria-label="Save ${name}" title="${saved ? "Remove from saved" : "Save for later"}">${icon("star")}</button>
       <button class="add-yield" data-action="yield" aria-label="Add ${name} battle" title="Add one battle">${icon("plus")}<span>Add</span></button>
@@ -141,8 +143,45 @@ export const renderDetails = (
   const amount = totalYield(pokemon, generation);
   return `<h3><a target="_blank" rel="noopener noreferrer" href="${url}" title="View ${name} on Bulbapedia" aria-label="${name} on Bulbapedia">${name} ${icon("external")}</a><small>#${pokemon.dex}</small></h3>
     <p>${dimmed ? "Outside filters · " : ""}${generation <= 2 ? "Stat experience" : `${amount} EV${amount === 1 ? "" : "s"}`} per battle</p>
-    ${yields(pokemon, generation)}
+    ${yields(pokemon.evs, generation)}
     ${pokemon.id !== pokemon.dex ? '<small class="sprite-note">Species sprite shown</small>' : ""}`;
+};
+
+export const renderBattlePreview = (
+  pokemon: Pokemon,
+  generation: Generation,
+  trainee: Trainee,
+  count: number,
+): { html: string; canLog: boolean } => {
+  const { evs, gained } = calculateBattleBatch(
+    trainee,
+    pokemon,
+    generation,
+    count,
+  );
+  const expected = totalYield(pokemon, generation) * count;
+  if (!gained) {
+    const limit = totalCap(generation);
+    const message =
+      expected === 0
+        ? "This Pokémon gives no training points."
+        : limit !== null && totalStats(trainee, generation) >= limit
+          ? `The trainee has reached the ${limit} EV limit.`
+          : "The stats this Pokémon trains are already at their caps.";
+    return { html: `<p>${message}</p>`, canLog: false };
+  }
+  const limited = gained < expected;
+  if (count === 1 && !limited) return { html: "", canLog: true };
+
+  const gains = emptyEvs();
+  for (const stat of statsForGeneration(generation))
+    gains[stat] = evs[stat] - trainee.evs[stat];
+  const title = generation <= 2 ? "Stat experience gain" : "EV gain";
+  const capNote = limited ? " · Limited by training caps" : "";
+  return {
+    html: `<p><strong>${title}</strong>${capNote}</p>${yields(gains, generation)}`,
+    canLog: true,
+  };
 };
 
 export const renderBrowser = (multiple: boolean, trainee?: Trainee): string =>
@@ -160,6 +199,7 @@ export const renderBrowser = (multiple: boolean, trainee?: Trainee): string =>
   </div>
   <form id="battle-form">
     <label>Battles<input aria-label="Number of battles" id="battle-count" type="number" inputmode="numeric" min="1" max="${MAX_BATTLES}" required value="1"></label>
-    <button class="primary" type="submit">${icon("plus")}${trainee ? `Add to ${traineeName(trainee)}` : "Choose trainee"}</button>
+    <button id="log-battle" class="primary" type="submit" aria-describedby="battle-preview">${icon("plus")}${trainee ? `Add to ${traineeName(trainee)}` : "Choose trainee"}</button>
   </form>
+  <div id="battle-preview" role="status" aria-atomic="true"></div>
   <button id="train-this" class="plain text-action"></button>`;

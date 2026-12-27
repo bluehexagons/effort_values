@@ -1,6 +1,6 @@
 import type { App } from "./app.ts";
 import { byId, openDialog } from "./dom.ts";
-import { renderBrowser, renderDetails } from "./render.ts";
+import { renderBattlePreview, renderBrowser, renderDetails } from "./render.ts";
 import { focusResult } from "./result-list.ts";
 import { drawPokemonScene } from "./scene.ts";
 import { editTrainee } from "./trainees.ts";
@@ -15,9 +15,11 @@ export const showDetails = (
   let index = items.indexOf(entry);
   if (index < 0) return;
   const multiple = items.length > 1;
+  const trainee = app.selectedTrainee();
+  const { generation } = app.state;
   openDialog(
     'Battle Pokédex <span id="detail-position"></span>',
-    renderBrowser(multiple, app.selectedTrainee()),
+    renderBrowser(multiple, trainee),
   );
   const dialog = byId<HTMLDialogElement>("dialog");
   const browser = byId("dex-browser");
@@ -26,6 +28,22 @@ export const showDetails = (
   const next = browser.querySelector<HTMLButtonElement>(".next");
   const train = byId("train-this");
   const position = byId("detail-position");
+  const count = byId<HTMLInputElement>("battle-count");
+  const submit = byId("log-battle");
+  const preview = byId("battle-preview");
+  const updatePreview = () => {
+    const { html, canLog } =
+      trainee && count.validity.valid
+        ? renderBattlePreview(
+            items[index]!,
+            generation,
+            trainee,
+            count.valueAsNumber,
+          )
+        : { html: "", canLog: true };
+    preview.innerHTML = html;
+    submit.setAttribute("aria-disabled", String(!canLog));
+  };
   const update = () => {
     const current = items[index]!;
     position.textContent = multiple
@@ -40,10 +58,11 @@ export const showDetails = (
     if (ctx) void drawPokemonScene(ctx, current.dex);
     browser.querySelector(".details")!.innerHTML = renderDetails(
       current,
-      app.state.generation,
+      generation,
       index >= matchCount,
     );
     train.textContent = `Add ${current.name} as a trainee`;
+    updatePreview();
     if (prev && next) {
       // Keep focus on the arrow the player used when they reach an endpoint.
       prev.setAttribute("aria-disabled", String(index === 0));
@@ -110,9 +129,10 @@ export const showDetails = (
   train.addEventListener("click", () =>
     editTrainee(app, { species: items[index]! }),
   );
+  count.addEventListener("input", updatePreview);
   byId("battle-form").addEventListener("submit", (event) => {
     event.preventDefault();
-    const count = byId<HTMLInputElement>("battle-count").valueAsNumber;
-    addBattle(items[index]!, count);
+    if (submit.getAttribute("aria-disabled") !== "true")
+      addBattle(items[index]!, count.valueAsNumber);
   });
 };

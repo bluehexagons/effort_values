@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  renderBattlePreview,
   renderBrowser,
   renderDetails,
   renderResult,
@@ -105,6 +106,33 @@ describe("Pokédex details", () => {
     const form = { ...pikachu, id: "025-costume", name: "Pikachu (Costume)" };
     expect(renderDetails(form, 9)).toContain("Species sprite shown");
     expect(renderDetails(pikachu, 9)).not.toContain("Species sprite shown");
+  });
+});
+
+describe("battle preview", () => {
+  it("explains why a batch would award no points", () => {
+    const target = {
+      id: "one",
+      name: "One",
+      evs: { ...emptyEvs(), hp: 252, attack: 252, speed: 6 },
+    };
+    expect(renderBattlePreview(pikachu, 9, target, 2)).toMatchObject({
+      canLog: false,
+      html: expect.stringContaining("510 EV limit"),
+    });
+  });
+
+  it("shows partial stat experience gains without an overall cap", () => {
+    const target = {
+      id: "one",
+      name: "One",
+      evs: { ...emptyEvs(), hp: 65_535, speed: 65_532 },
+    };
+    const { html, canLog } = renderBattlePreview(pikachu, 1, target, 2);
+    expect(canLog).toBe(true);
+    expect(html).toContain("Stat experience gain");
+    expect(html).toContain("+3 Speed");
+    expect(html).toContain("Limited by training caps");
   });
 });
 
