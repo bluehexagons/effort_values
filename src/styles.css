@@ -192,8 +192,8 @@ h1 {
   white-space: nowrap;
 }
 h1 img {
-  width: 42px;
-  height: 42px;
+  display: block;
+  image-rendering: pixelated;
 }
 .select-wrap {
   position: relative;
@@ -519,10 +519,12 @@ kbd {
   display: none;
 }
 .no-sprite .sprite-fallback {
+  position: relative;
   display: block;
-  width: 75%;
-  aspect-ratio: 1;
-  background: center/contain url("/favicon.svg") no-repeat;
+  width: 32px;
+  height: 32px;
+  image-rendering: pixelated;
+  background: url("/ball-32.png") no-repeat;
 }
 .yields {
   display: flex;
@@ -1092,8 +1094,8 @@ dialog button.primary {
     font-size: 24px;
   }
   h1 img {
-    width: 36px;
-    height: 36px;
+    width: 32px;
+    height: 32px;
   }
   .layout {
     display: flex;
@@ -1373,10 +1375,6 @@ dialog button.primary {
   h1 {
     letter-spacing: -0.8px;
   }
-  h1 img {
-    height: 32px;
-    width: 32px;
-  }
   #help {
     width: 32px;
   }
@@ -1458,10 +1456,6 @@ dialog button.primary {
   h1 {
     font-size: 18px;
     gap: 3px;
-  }
-  h1 img {
-    width: 27px;
-    height: 27px;
   }
   .generation {
     font-size: 13px;

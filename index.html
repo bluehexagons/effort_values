@@ -8,7 +8,8 @@
       name="description"
       content="Search Pokémon battle yields and track training from Generations I through IX."
     />
-    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="icon" type="image/png" sizes="16x16" href="./ball-16.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="./ball-32.png" />
     <title>EV Trainer • Pokémon Training Planner</title>
     <script type="module" src="/src/main.ts"></script>
   </head>
@@ -17,7 +18,11 @@
     <header class="site-header">
       <div class="container header-content">
         <h1>
-          <img width="40" height="40" src="./favicon.svg" alt="" />EV Trainer
+          <picture>
+            <source media="(max-width: 940px)" srcset="./ball-16.png" />
+            <img width="40" height="40" src="./ball-20.png" alt="" />
+          </picture>
+          EV Trainer
         </h1>
         <div class="generation select-wrap">
           <span data-icon="game"></span

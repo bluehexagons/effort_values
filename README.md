@@ -30,6 +30,8 @@ The interface uses a local copy of [Nunito](public/NUNITO-LICENSE.txt) under the
 
 The [meadow backdrop](public/meadow.png) is a 132 × 64 indexed PNG drawn on a pixel grid. Edit it at its native size. The browser scales both the backdrop and the active trainee by 3× on desktop and 2× in the compact layout, cropping the landscape at the panel edges.
 
+The Poké Ball has three pixel drawings. The header displays the [20 px](public/ball-20.png) or [16 px](public/ball-16.png) version at 2×. The [32 px](public/ball-32.png) version stands in for missing sprites. Browser tabs use the 16 px and 32 px versions.
+
 ## Development
 
 Use Node.js 24.24.0+ within 24.x (LTS) or 26.15.0+ within 26.x (Current); `.nvmrc` selects Node 24.24.0 for development and CI.
