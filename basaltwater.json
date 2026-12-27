@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "components": [
+    {
+      "name": "site",
+      "type": "static",
+      "domain": "{{domain}}",
+      "output": "dist",
+      "build": [
+        "if command -v nvm >/dev/null 2>&1; then nvm use; fi && npm ci",
+        "if command -v nvm >/dev/null 2>&1; then nvm use; fi && npm run build"
+      ]
+    }
+  ],
+  "ci": {
+    "install": [
+      {
+        "argv": ["npm", "ci"]
+      }
+    ],
+    "build": [
+      {
+        "argv": ["npm", "run", "build"]
+      }
+    ],
+    "test": [
+      {
+        "argv": ["npm", "run", "check"]
+      },
+      {
+        "argv": ["npm", "run", "test"]
+      }
+    ]
+  }
+}

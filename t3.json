@@ -1,0 +1,21 @@
+{
+  "$schema": "https://t3.codes/schema/t3.json",
+  "scripts": [
+    {
+      "name": "Install dependencies",
+      "icon": "configure",
+      "command": "npm ci",
+      "runOnWorktreeCreate": true,
+      "async": false
+    },
+    {
+      "name": "Start planner",
+      "icon": "play",
+      "command": "npm run dev -- --host 127.0.0.1 --port 5173 --strictPort",
+      "previewUrl": "http://127.0.0.1:5173/"
+    },
+    { "name": "Check project", "icon": "lint", "command": "npm run check" },
+    { "name": "Run tests", "icon": "test", "command": "npm test" },
+    { "name": "Build site", "icon": "build", "command": "npm run build" }
+  ]
+}

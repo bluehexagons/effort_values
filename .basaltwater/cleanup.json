@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "instructions": "Stop builds and static previews before cleaning. Preserve public/ and all source files.",
+  "rules": [
+    {
+      "name": "site-build",
+      "paths": ["dist"],
+      "strategy": "generated",
+      "instructions": "npm run build recreates the static site. Keep dist while previewing a build."
+    }
+  ]
+}

@@ -52,6 +52,28 @@ the tests or build. Preserve the committed data and sprite sheets under
 - `npm run check:fix` — apply lint fixes and formatting
 - `npm run preview` — serve the production bundle
 
+### Basaltwater
+
+Use `basaltw node exec -- npm ci` and `basaltw node exec -- npm run dev` to
+develop with the pinned runtime. T3 Code also offers actions to install,
+start the loopback preview, check, test and build. New T3 worktrees install
+the locked dependencies during setup.
+
+The [Basaltwater manifest](basaltwater.json) uses the same npm scripts as
+GitHub Actions. To run the entire pipeline from a clean install locally, stop
+the dev server first, then run these commands from the project root.
+
+```sh
+basaltw manifest survey
+basaltw manifest check
+basaltw manifest ci --dry-run
+basaltw node exec -- basaltw manifest ci
+```
+
+The static component builds only `dist/` for serving. It is the only generated
+directory declared for cleanup. Worker enrollment, domains and access settings
+are managed outside this repository. GitHub Pages deployment remains unchanged.
+
 ## Code layout
 
 - `src/main.ts` binds the app and starts the initial render.
