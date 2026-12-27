@@ -1,4 +1,5 @@
 import { traineeSprite } from "./render.ts";
+import { drawShadow, spriteFootprint } from "./shadow.ts";
 import { spriteCellSize } from "./sprite-sheets.ts";
 import { spriteForDex } from "./sprites.ts";
 import type { Pokemon, Trainee } from "./types.ts";
@@ -37,16 +38,33 @@ export const drawScene = async (
   if (meadow) ctx.drawImage(meadow, 0, 0);
   if (!trainee) return;
 
-  ctx.fillStyle = "#74b849";
-  ctx.fillRect(59, 45, 14, 6);
-  ctx.fillRect(55, 46, 22, 4);
-  ctx.fillRect(53, 47, 26, 2);
-
   if (sheet && sprite) {
     const size = spriteCellSize;
-    ctx.drawImage(sprite, sheet.x, sheet.y, size, size, 46, 12, size, size);
+    const spriteLeft = 66 - size / 2;
+    const { left, bottom, width, hovering } = spriteFootprint(sprite, sheet);
+    // Row 44 is the back of the clearing. Ground short poses on the grass
+    // and keep at least one clear pixel below airborne poses.
+    const top = hovering
+      ? Math.min(12, 44 - bottom)
+      : Math.max(12, 44 - bottom);
+    const shadowY = hovering ? 48 : top + bottom;
+    drawShadow(ctx, spriteLeft + left, shadowY, width, hovering);
+    ctx.drawImage(
+      sprite,
+      sheet.x,
+      sheet.y,
+      size,
+      size,
+      spriteLeft,
+      top,
+      size,
+      size,
+    );
   } else {
     const ball = await loadImage(`${import.meta.env.BASE_URL}ball-32.png`);
-    if (ball) ctx.drawImage(ball, 50, 16);
+    if (ball) {
+      drawShadow(ctx, 55, 47, 22);
+      ctx.drawImage(ball, 50, 16);
+    }
   }
 };

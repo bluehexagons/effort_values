@@ -14,6 +14,7 @@ export const spriteForDex = (dex: string) => {
   const index = number - sheet.start;
   const count = sheet.end - sheet.start + 1;
   return {
+    dex: number,
     url: `${import.meta.env.BASE_URL}sprites/gen${sheet.generation}.png`,
     width: Math.min(count, spriteColumns) * spriteCellSize,
     height: Math.ceil(count / spriteColumns) * spriteCellSize,
