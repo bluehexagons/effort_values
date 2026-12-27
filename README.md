@@ -28,14 +28,7 @@ The local sprite sheets are generated from the [PokéAPI sprites repository](htt
 
 The interface uses a local copy of [Nunito](public/NUNITO-LICENSE.txt) under the SIL Open Font License.
 
-<details>
-<summary>Training scene artwork</summary>
-
-The [meadow backdrop](public/meadow.webp) was generated with the built-in image generation tool and encoded as WebP. The trainee sprite is rendered separately from the pinned sheets.
-
-> Draw an original ultra-wide 3:1 pixel art landscape banner for the background of a tiny RPG training panel. A sunny grassy meadow clearing on a hill, framing trees at the far left and right, layered distant turquoise mountains, a small glimpse of a blue lake, and bright blue sky with big chunky white clouds. Green foreground occupies the bottom third, with a few clusters of tiny flowers at the corners. Keep the center open and light with flat short grass where a separate sprite will stand. Cheerful, clean, nostalgic 16-bit handheld pixel art, crisp square pixels, deliberate limited palette, readable at 400 pixels wide. Full bleed. No characters, text, icons, platforms, borders or UI.
-
-</details>
+The [meadow backdrop](public/meadow.png) is a 132 × 64 indexed PNG drawn on a pixel grid. Edit it at its native size. The browser scales both the backdrop and the active trainee by 3× on desktop and 2× in the compact layout, cropping the landscape at the panel edges.
 
 ## Development
 
