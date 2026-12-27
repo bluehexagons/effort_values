@@ -1,148 +1,155 @@
-import { byId, setInput } from "./dom.ts";
-import { generationNote } from "./generation.ts";
-import {
-  escapeHtml,
-  renderQuickReference,
-  renderResult,
-  renderTracker,
-} from "./render.ts";
-import { matchesPokemon, sortPokemon } from "./search.ts";
-import { statLabels, statsForGeneration } from "./types.ts";
 import type { App } from "./app.ts";
+import { byId, setInput } from "./dom.ts";
+import { icon } from "./icons.ts";
+import { renderResult, renderTracker, statLabel } from "./render.ts";
+import { matchesPokemon, sortPokemon } from "./search.ts";
+import { statLabels, statsForGeneration, type AppState } from "./types.ts";
+
+const PAGE_SIZE = 24;
+export const activeFilters = (state: AppState) =>
+  statsForGeneration(state.generation).filter(
+    (stat) =>
+      state.filterEnabled && state.filters[stat] && state.filters[stat] !== "*",
+  );
 
 export const syncControls = (app: App): void => {
-  setInput("search", app.state.query);
-  setInput("within-filter", app.state.matchAnywhere);
-  setInput("showall", app.state.showNonMatches);
-  setInput("byev", app.state.filterEnabled);
-  setInput("loadall", app.state.showAllWhenEmpty);
-  setInput("generation", String(app.state.generation));
-  renderGenerationControls(app);
-  byId("evform").hidden = !app.state.filterEnabled;
-  updateFilterDisclosure(app, true);
-  updateSortDirection(app);
-};
-
-export const activeFilterCount = (app: App): number =>
-  statsForGeneration(app.state.generation).filter(
-    (key) => app.state.filters[key].trim() !== "",
-  ).length;
-
-export const updateFilterDisclosure = (
-  app: App,
-  revealActive = false,
-): void => {
-  const options = byId("ev-options");
-  const button = byId<HTMLButtonElement>("toggle-filter-fields");
-  const count = activeFilterCount(app);
-  if (!app.state.filterEnabled) options.classList.remove("filter-expanded");
-  else if (revealActive && count > 0) options.classList.add("filter-expanded");
-  const expanded = options.classList.contains("filter-expanded");
-  button.disabled = !app.state.filterEnabled;
-  button.hidden = !app.state.filterEnabled;
-  button.textContent = `${expanded ? "Hide" : "Edit"} filters${count > 0 ? ` (${count})` : ""}`;
-  button.setAttribute("aria-expanded", String(expanded));
-};
-
-export const updateSortDirection = (app: App): void => {
-  const button = byId<HTMLButtonElement>("reverse-sort");
-  const direction = app.state.sortDescending ? "descending" : "ascending";
-  const nextDirection = app.state.sortDescending ? "ascending" : "descending";
-  button.textContent = app.state.sortDescending ? "↓" : "↑";
-  button.title = `Currently ${direction}; change to ${nextDirection}`;
-  button.setAttribute(
-    "aria-label",
-    `Currently sorted ${direction}; change to ${nextDirection}`,
-  );
-};
-
-const updateSelectedSummary = (app: App): void => {
-  const selected = app.selectedTrainee();
-  const summary = byId("selected-trainee-summary");
-  summary.textContent = selected
-    ? `Adding to: ${selected.name || "Unnamed trainee"}`
-    : "Add a trainee to track yields";
-  summary.classList.toggle("has-selection", Boolean(selected));
-};
-
-export const renderApp = (app: App): void => {
-  const sorted = sortPokemon(app.pokemon, app.state);
-  const matching = sorted.filter((entry) => matchesPokemon(entry, app.state));
-  const matchingIds = new Set(matching.map(({ id }) => id));
-  const visible = app.state.showNonMatches ? sorted : matching;
-  const noResultsMessage =
-    app.state.query.trim() === "" &&
-    (!app.state.filterEnabled || activeFilterCount(app) === 0)
-      ? app.state.filterEnabled
-        ? '<div class="empty-state"><strong>Enter a yield value.</strong><br />Choose a stat above, or search by Pokémon name.</div>'
-        : '<div class="empty-state"><strong>Start with a search.</strong><br />Enter a Pokémon name or turn on yield filters to find battle sources.</div>'
-      : '<div class="empty-state"><strong>No matching Pokémon.</strong><br />Try a broader name or clear a yield filter.</div>';
-  byId("count").textContent = String(matching.length);
-  byId("result-list").innerHTML = visible.length
-    ? visible
-        .map((entry) =>
-          renderResult(
-            entry,
-            app.state.generation,
-            !matchingIds.has(entry.id),
-            Boolean(app.selectedTrainee()),
-            app.state.quickReference.includes(entry.id),
-          ),
-        )
-        .join("")
-    : noResultsMessage;
-  const references = app.state.quickReference.flatMap(
-    (id) => app.pokemonById(id) ?? [],
-  );
-  byId("quickchart").innerHTML = renderQuickReference(
-    references,
-    app.state.generation,
-    Boolean(app.selectedTrainee()),
-  );
-  byId("evtracker").innerHTML = renderTracker(
-    app.state.trainees,
-    app.state.selectedTraineeId,
-    app.state.generation,
-  );
-  updateSelectedSummary(app);
-};
-
-export const updateSelectionUi = (app: App): void => {
-  const selected = app.selectedTrainee();
-  for (const card of byId("evtracker").querySelectorAll<HTMLElement>(
-    "[data-trainee-id]",
-  )) {
-    const isSelected = card.dataset.traineeId === app.state.selectedTraineeId;
-    card.classList.toggle("selected", isSelected);
-    const button = card.querySelector<HTMLButtonElement>(".select-trainee");
-    if (button) {
-      button.setAttribute("aria-pressed", String(isSelected));
-      button.textContent = isSelected ? "✓ Selected trainee" : "Select trainee";
-    }
-  }
-  for (const action of document.querySelectorAll<HTMLButtonElement>(
-    ".yield-action",
-  )) {
-    action.disabled = !selected;
-  }
-  updateSelectedSummary(app);
-};
-
-export const renderGenerationControls = (app: App): void => {
-  const stats = statsForGeneration(app.state.generation);
-  byId("filter-grid").innerHTML =
+  const state = app.state;
+  const stats = statsForGeneration(state.generation);
+  setInput("search", state.query);
+  setInput("generation", String(state.generation));
+  byId("generation-label").innerHTML =
+    `<span class="gen-long">Generation</span><span class="gen-short">Gen</span> ${["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX"][state.generation - 1]}`;
+  byId("tracker-heading").textContent =
+    state.generation <= 2 ? "Stat tracker" : "EV tracker";
+  byId("yield-label").textContent =
+    state.generation <= 2 ? "Stat experience" : "EV yield";
+  byId("stat-filters").innerHTML =
+    '<button class="stat-filter" data-stat="">All</button>' +
     stats
       .map(
         (stat) =>
-          `<label><span>${statLabels[stat]}</span><input data-filter="${stat}" type="text" maxlength="8" value="${escapeHtml(app.state.filters[stat])}" /></label>`,
+          `<button class="stat-filter ${stat}" data-stat="${stat}">${statLabel(stat)}<span class="value"></span></button>`,
       )
-      .join("") +
-    '<button id="clear-filters" type="button" class="quiet-button clear-filters">Clear yield filters</button>';
+      .join("");
   byId("result-sort").innerHTML =
-    '<option value="dex">Pokédex #</option><option value="name">Name</option>' +
+    '<option value="dex">Dex #</option><option value="name">Name</option>' +
     stats
       .map((stat) => `<option value="${stat}">${statLabels[stat]}</option>`)
       .join("");
-  setInput("result-sort", app.state.sortKey);
-  byId("generation-note").textContent = generationNote(app.state.generation);
+  setInput("result-sort", state.sortKey);
+  renderResults(app);
+  renderTraining(app);
+};
+
+export const renderTraining = (app: App): void => {
+  const trainee = app.selectedTrainee();
+  const last = trainee && app.history.last(trainee);
+  const container = byId("evtracker");
+  const focus = document.activeElement;
+  const action =
+    focus instanceof HTMLElement && container.contains(focus)
+      ? focus.dataset.action
+      : undefined;
+  container.innerHTML = renderTracker(
+    trainee,
+    app.pokemon,
+    app.state.generation,
+    last
+      ? `${last.source}${last.count > 1 ? ` × ${last.count}` : ""} (+${last.gained})`
+      : "",
+  );
+  container.classList.toggle("empty-tracker", !trainee);
+  container
+    .querySelector(".expand")
+    ?.setAttribute(
+      "aria-expanded",
+      String(container.classList.contains("expanded")),
+    );
+  if (action) {
+    const target =
+      container.querySelector<HTMLButtonElement>(
+        `[data-action="${action}"]:enabled`,
+      ) ?? container.querySelector<HTMLButtonElement>("button");
+    target?.focus({ preventScroll: true });
+  }
+};
+
+const updateFilters = (state: AppState): void => {
+  const active = activeFilters(state);
+  const count = byId("filter-count");
+  count.hidden =
+    active.length === 0 && state.matchAnywhere && !state.showNonMatches;
+  count.textContent = String(
+    active.length + Number(!state.matchAnywhere) + Number(state.showNonMatches),
+  );
+  for (const button of byId("stat-filters").querySelectorAll("button")) {
+    const stat = button.dataset.stat as keyof typeof state.filters;
+    const selected = stat ? active.includes(stat) : !active.length;
+    button.setAttribute("aria-pressed", String(selected));
+    const value = button.querySelector(".value");
+    if (value)
+      value.textContent =
+        selected && state.filters[stat] !== "1+" ? state.filters[stat] : "";
+  }
+};
+
+export const updateSaved = (app: App): void => {
+  byId("saved-count").textContent = String(app.state.quickReference.length);
+  byId("saved").setAttribute("aria-pressed", String(app.savedOnly));
+  byId("clear-saved").hidden =
+    !app.savedOnly || !app.state.quickReference.length;
+};
+
+export const renderResults = (app: App): void => {
+  const state = app.state;
+  updateSaved(app);
+  updateFilters(state);
+  const sort = byId<HTMLSelectElement>("result-sort");
+  byId("sort-label").textContent = sort.selectedOptions[0]?.textContent ?? "";
+  const direction = byId("reverse-sort");
+  direction.classList.toggle("descending", state.sortDescending);
+  direction.title = state.sortDescending ? "Sort ascending" : "Sort descending";
+  direction.setAttribute("aria-label", direction.title);
+  const saved = new Set(state.quickReference);
+  const source = app.savedOnly
+    ? app.pokemon.filter((entry) => saved.has(entry.id))
+    : app.pokemon;
+  const matching = source.filter((entry) => matchesPokemon(entry, state));
+  const items = sortPokemon(matching, state);
+  if (state.showNonMatches) {
+    const matched = new Set(matching);
+    items.push(
+      ...sortPokemon(
+        source.filter((entry) => !matched.has(entry)),
+        state,
+      ),
+    );
+  }
+  const pages = Math.ceil(items.length / PAGE_SIZE);
+  app.page = Math.max(0, Math.min(app.page, pages - 1));
+  const start = app.page * PAGE_SIZE;
+  byId("count").textContent =
+    `${matching.length.toLocaleString("en-US")} Pokémon`;
+  const emptySaved = app.savedOnly && !saved.size;
+  byId("result-list").innerHTML = items.length
+    ? items
+        .slice(start, start + PAGE_SIZE)
+        .map((entry, index) =>
+          renderResult(
+            entry,
+            state.generation,
+            start + index >= matching.length,
+            saved.has(entry.id),
+          ),
+        )
+        .join("")
+    : `<div class="empty"><strong>${emptySaved ? "No saved Pokémon yet" : "No matching Pokémon"}</strong>
+      ${emptySaved ? "Use the star next to a Pokémon to save it here." : "Try a different name or stat."}
+      <button class="outline" data-action="clear-search">${emptySaved ? "Browse Pokédex" : "Clear search and filters"}</button></div>`;
+  byId("pagination").innerHTML =
+    pages > 1
+      ? `<button class="outline" data-action="previous" ${app.page === 0 ? "disabled" : ""}>${icon("left")}Previous</button>
+    <span>${app.page + 1} / ${pages}</span>
+    <button class="outline" data-action="next" ${app.page === pages - 1 ? "disabled" : ""}>Next${icon("right")}</button>`
+      : "";
 };

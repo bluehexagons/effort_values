@@ -1,178 +1,133 @@
-import { byId } from "./dom.ts";
-import { renderDetails } from "./render.ts";
-import { recordBattleYield } from "./training.ts";
-import {
-  emptyEvs,
-  MAX_QUICK_REFERENCE,
-  MAX_TRAINEES,
-  statCap,
-  statsForGeneration,
-  type StatKey,
-  type Trainee,
-} from "./types.ts";
-import { updateSelectionUi } from "./view.ts";
 import type { App } from "./app.ts";
-
-const newTrainee = (): Trainee => ({
-  id: crypto.randomUUID(),
-  name: "",
-  evs: emptyEvs(),
-});
+import { byId, closeDialog, openDialog } from "./dom.ts";
+import { renderDetails } from "./render.ts";
+import { chooseTrainee, editTrainee, updateTeam } from "./trainees.ts";
+import { emptyEvs, MAX_QUICK_REFERENCE, type Pokemon } from "./types.ts";
+import { renderResults, updateSaved } from "./view.ts";
 
 export const bindWorkspace = (app: App): void => {
-  const addReference = (id: string): void => {
-    const entry = app.pokemonById(id);
-    if (!entry) return;
-    if (app.state.quickReference.includes(id)) {
-      app.status(`${entry.name} is already saved`);
+  const tracker = byId("evtracker");
+  const toggleSaved = (entry: Pokemon, button: HTMLElement): void => {
+    const saved = app.state.quickReference;
+    const index = saved.indexOf(entry.id);
+    if (index >= 0) saved.splice(index, 1);
+    else if (saved.length < MAX_QUICK_REFERENCE) saved.push(entry.id);
+    else {
+      app.status(
+        `You can save up to ${MAX_QUICK_REFERENCE} Pokémon per generation`,
+      );
       return;
     }
-    if (app.state.quickReference.length >= MAX_QUICK_REFERENCE) {
-      app.status(`The saved list is limited to ${MAX_QUICK_REFERENCE} Pokémon`);
-      return;
+    app.persist();
+    if (app.savedOnly) {
+      renderResults(app);
+      byId("saved").focus({ preventScroll: true });
+    } else {
+      updateSaved(app);
+      button.setAttribute("aria-pressed", String(index < 0));
+      button.title = index < 0 ? "Remove from saved" : "Save for later";
     }
-    app.state.quickReference.push(id);
-    app.updateAndRender();
-    app.status(`${entry.name} saved for later`);
   };
 
-  const addYield = (id: string, traineeId?: string): void => {
-    const entry = app.pokemonById(id);
-    const trainee = traineeId
-      ? app.traineeById(traineeId)
-      : app.selectedTrainee();
-    if (!entry || !trainee) {
-      app.status("Select a trainee before adding a battle yield");
+  const addBattle = (entry: Pokemon, count = 1): void => {
+    const trainee = app.selectedTrainee();
+    if (!trainee) {
+      editTrainee(app, {
+        pending: { entry, count, apply: () => addBattle(entry, count) },
+      });
       return;
     }
-    if (traineeId) app.state.selectedTraineeId = trainee.id;
-    const gained = recordBattleYield(trainee, entry, app.state.generation);
-    app.updateAndRender();
-    app.status(
-      gained > 0
-        ? `${entry.name}'s yield added to ${trainee.name || "unnamed trainee"}`
-        : `${trainee.name || "Trainee"} has reached the applicable training cap`,
-    );
-  };
-
-  const showDetails = (id: string): void => {
-    const entry = app.pokemonById(id);
-    if (!entry) return;
-    byId("details-content").innerHTML = renderDetails(
+    const gained = app.history.record(
+      trainee,
       entry,
       app.state.generation,
+      count,
     );
-    byId<HTMLDialogElement>("details-dialog").showModal();
+    if (!gained) {
+      app.status("No points gained. Check the trainee’s stat limits.");
+      return;
+    }
+    updateTeam(app);
+    const unit =
+      app.state.generation <= 2
+        ? "stat experience"
+        : gained === 1
+          ? "EV"
+          : "EVs";
+    app.status(`${trainee.name || "Trainee"} gained ${gained} ${unit}`, true);
   };
 
-  const handleAction = (button: HTMLElement): void => {
+  const showDetails = (entry: Pokemon): void => {
+    openDialog(
+      "Battle details",
+      renderDetails(entry, app.state.generation, app.selectedTrainee()),
+    );
+    byId("train-this").addEventListener("click", () =>
+      editTrainee(app, { species: entry }),
+    );
+    byId("battle-form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      const count = byId<HTMLInputElement>("battle-count").valueAsNumber;
+      closeDialog();
+      addBattle(entry, count);
+    });
+  };
+
+  document.addEventListener("click", (event) => {
+    if (!(event.target instanceof Element)) return;
+    const button = event.target.closest<HTMLButtonElement>("[data-action]");
+    if (!button) return;
     const action = button.dataset.action;
-    const id = button.dataset.id;
-    const card = button.closest<HTMLElement>("[data-trainee-id]");
-    const trainee = card?.dataset.traineeId
-      ? app.traineeById(card.dataset.traineeId)
-      : undefined;
-    if (action === "reference" && id) addReference(id);
-    if (action === "yield" && id) addYield(id);
-    if (action === "details" && id) showDetails(id);
-    if (action === "remove-reference" && id) {
-      app.state.quickReference = app.state.quickReference.filter(
-        (entry) => entry !== id,
-      );
-      app.updateAndRender();
+    const id = button.closest<HTMLElement>("[data-id]")?.dataset.id;
+    const entry = id && app.pokemonById(id);
+    const trainee = app.selectedTrainee();
+    if (entry && action === "reference") toggleSaved(entry, button);
+    if (entry && action === "details") showDetails(entry);
+    if (entry && action === "yield") addBattle(entry);
+    if (action === "add-trainee") editTrainee(app);
+    if (action === "edit-trainee" && trainee) editTrainee(app, { trainee });
+    if (action === "team") chooseTrainee(app);
+    if (action === "expand") {
+      const expanded = tracker.classList.toggle("expanded");
+      button.setAttribute("aria-expanded", String(expanded));
+      if (expanded && tracker.getBoundingClientRect().top < 0)
+        tracker.scrollIntoView();
     }
-    if (action === "clear-reference") {
-      app.state.quickReference = [];
-      app.updateAndRender();
-    }
-    if (action === "add-trainee") {
-      if (app.state.trainees.length >= MAX_TRAINEES) {
-        app.status(`The tracker is limited to ${MAX_TRAINEES} trainees`);
-        return;
-      }
-      const added = newTrainee();
-      app.state.trainees.push(added);
-      app.state.selectedTraineeId = added.id;
-      app.updateAndRender();
-      byId("evtracker")
-        .querySelector<HTMLInputElement>(
-          `[data-trainee-id="${added.id}"] input`,
-        )
-        ?.focus();
-    }
-    if (action === "select-trainee" && trainee) {
-      app.state.selectedTraineeId = trainee.id;
-      app.updateAndRender();
-      app.status(`${trainee.name || "Trainee"} selected`);
-    }
-    if (action === "remove-trainee" && trainee) {
-      app.state.trainees = app.state.trainees.filter(
-        ({ id: traineeId }) => traineeId !== trainee.id,
-      );
-      if (app.state.selectedTraineeId === trainee.id)
-        app.state.selectedTraineeId = app.state.trainees[0]?.id ?? null;
-      app.updateAndRender();
+    if (action === "undo" && trainee && app.history.last(trainee)) {
+      app.history.undo(trainee);
+      updateTeam(app);
+      app.status("Last entry undone");
     }
     if (
       action === "reset-trainee" &&
       trainee &&
       window.confirm(
-        `Reset all ${app.state.generation <= 2 ? "stat experience" : "EV"} totals for ${trainee.name || "this trainee"}?`,
+        `Reset all training totals for ${trainee.name || "this trainee"} to zero?`,
       )
     ) {
       trainee.evs = emptyEvs();
-      app.updateAndRender();
+      app.history.clear(trainee);
+      updateTeam(app);
     }
-    if (action === "close-details")
-      byId<HTMLDialogElement>("details-dialog").close();
-  };
+  });
 
   document.addEventListener(
     "error",
     (event) => {
       const image = event.target;
-      if (
-        !(image instanceof HTMLImageElement) ||
-        !image.matches(".sprite-art img")
-      )
-        return;
-      const art = image.parentElement;
-      if (art) art.style.display = "none";
-      const fallback = art?.nextElementSibling;
-      if (fallback instanceof HTMLElement)
-        fallback.style.display = "inline-flex";
+      if (image instanceof HTMLImageElement)
+        image.closest(".sprite-wrap")?.classList.add("no-sprite");
     },
     true,
   );
-  document.addEventListener("click", (event) => {
+  byId("result-list").addEventListener("dragstart", (event) => {
     if (!(event.target instanceof Element)) return;
-    const button = event.target.closest<HTMLElement>("[data-action]");
-    if (button) {
-      handleAction(button);
-      return;
-    }
-    const card = event.target.closest<HTMLElement>("[data-trainee-id]");
-    if (
-      card?.dataset.traineeId &&
-      app.state.selectedTraineeId !== card.dataset.traineeId
-    ) {
-      app.state.selectedTraineeId = card.dataset.traineeId;
-      updateSelectionUi(app);
-      app.status(
-        `${app.traineeById(card.dataset.traineeId)?.name || "Trainee"} selected`,
-      );
-      app.persistSoon();
-    }
+    const id = event.target.closest<HTMLElement>("[data-id]")?.dataset.id;
+    if (id) event.dataTransfer?.setData("application/x-pokemon", id);
   });
-  document.addEventListener("dragstart", (event) => {
-    if (!(event.target instanceof Element)) return;
-    const card = event.target.closest<HTMLElement>("[data-id][draggable=true]");
-    if (card?.dataset.id && event.dataTransfer)
-      event.dataTransfer.setData("text/plain", card.dataset.id);
-  });
-  for (const id of ["quickchart", "evtracker"] as const) {
-    const target = byId(id);
+  for (const target of [tracker, byId("saved")]) {
     target.addEventListener("dragover", (event) => {
+      if (!event.dataTransfer?.types.includes("application/x-pokemon")) return;
       event.preventDefault();
       target.classList.add("drop-target");
     });
@@ -182,88 +137,17 @@ export const bindWorkspace = (app: App): void => {
     target.addEventListener("drop", (event) => {
       event.preventDefault();
       target.classList.remove("drop-target");
-      const pokemonId = event.dataTransfer?.getData("text/plain") ?? "";
-      if (id === "quickchart") {
-        addReference(pokemonId);
-      } else {
-        const card =
-          event.target instanceof Element
-            ? event.target.closest<HTMLElement>("[data-trainee-id]")
-            : null;
-        addYield(pokemonId, card?.dataset.traineeId);
+      const entry = app.pokemonById(
+        event.dataTransfer?.getData("application/x-pokemon") ?? "",
+      );
+      if (!entry) return;
+      if (target === tracker) addBattle(entry);
+      else if (!app.state.quickReference.includes(entry.id)) {
+        const button = document.querySelector<HTMLElement>(
+          `[data-id="${entry.id}"] .favorite`,
+        );
+        if (button) toggleSaved(entry, button);
       }
     });
   }
-  byId("evtracker").addEventListener("focusin", (event) => {
-    if (!(event.target instanceof Element)) return;
-    const card = event.target.closest<HTMLElement>("[data-trainee-id]");
-    if (
-      card?.dataset.traineeId &&
-      app.state.selectedTraineeId !== card.dataset.traineeId
-    ) {
-      app.state.selectedTraineeId = card.dataset.traineeId;
-      updateSelectionUi(app);
-      app.persistSoon();
-    }
-  });
-  byId("evtracker").addEventListener("input", (event) => {
-    const input = event.target;
-    if (!(input instanceof HTMLInputElement)) return;
-    const id =
-      input.closest<HTMLElement>("[data-trainee-id]")?.dataset.traineeId;
-    const trainee = id ? app.traineeById(id) : undefined;
-    if (!trainee) return;
-    if (input.dataset.field === "name")
-      trainee.name = input.value.replaceAll(/[\\/]/g, "").slice(0, 40);
-    else if (
-      input.dataset.field &&
-      statsForGeneration(app.state.generation).includes(
-        input.dataset.field as StatKey,
-      )
-    )
-      trainee.evs[input.dataset.field as StatKey] = Math.max(
-        0,
-        Math.min(
-          statCap(app.state.generation),
-          Number.parseInt(input.value, 10) || 0,
-        ),
-      );
-    app.persistSoon();
-    const total = statsForGeneration(app.state.generation).reduce(
-      (sum, stat) => sum + trainee.evs[stat],
-      0,
-    );
-    const totalElement = input
-      .closest(".tracker-entry")
-      ?.querySelector(".tracker-total");
-    if (totalElement) {
-      totalElement.textContent =
-        app.state.generation <= 2
-          ? `Up to 65,535 per stat`
-          : `${total} / 510 EVs`;
-      totalElement.classList.toggle(
-        "over-limit",
-        app.state.generation > 2 && total > 510,
-      );
-    }
-    if (app.state.selectedTraineeId === trainee.id)
-      byId("selected-trainee-summary").textContent =
-        `Adding to: ${trainee.name || "Unnamed trainee"}`;
-  });
-  byId("evtracker").addEventListener("change", (event) => {
-    const input = event.target;
-    if (!(input instanceof HTMLInputElement) || input.dataset.field === "name")
-      return;
-    const id =
-      input.closest<HTMLElement>("[data-trainee-id]")?.dataset.traineeId;
-    const trainee = id ? app.traineeById(id) : undefined;
-    const stat = input.dataset.field;
-    if (
-      trainee &&
-      stat &&
-      statsForGeneration(app.state.generation).includes(stat as StatKey)
-    ) {
-      input.value = String(trainee.evs[stat as StatKey]);
-    }
-  });
 };

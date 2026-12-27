@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { recordBattleYield } from "./training.ts";
+import { BattleHistory, recordBattleYield } from "./training.ts";
 import { emptyEvs, type Pokemon, type Trainee } from "./types.ts";
 
 const trainee = (): Trainee => ({ id: "one", name: "One", evs: emptyEvs() });
@@ -40,5 +40,50 @@ describe("battle yield limits", () => {
     expect(target.evs.hp).toBe(65535);
     expect(target.evs.attack).toBe(65535);
     expect(target.evs.special).toBe(5);
+  });
+});
+
+describe("battle history", () => {
+  it("awards each battle separately and undoes the entire batch at the total cap", () => {
+    const history = new BattleHistory();
+    const target = trainee();
+    Object.assign(target.evs, { hp: 252, attack: 252, defense: 3 });
+    const before = { ...target.evs };
+    const mixed = source({ speed: 1, specialAttack: 1 });
+    expect(history.record(target, mixed, 9, 10)).toBe(3);
+    expect(target.evs.speed).toBe(2);
+    expect(target.evs.specialAttack).toBe(1);
+    expect(history.record(target, mixed, 9)).toBe(0);
+    expect(history.last(target)).toMatchObject({ gained: 3, count: 10 });
+    history.undo(target);
+    expect(target.evs).toEqual(before);
+    expect(history.last(target)).toBeUndefined();
+  });
+
+  it("keeps independent histories across trainees and generations, even with the same id", () => {
+    const history = new BattleHistory();
+    const first = trainee();
+    const second = trainee();
+    history.record(first, source({ hp: 40, special: 80 }), 2, 999);
+    history.record(second, source({ speed: 2 }), 4, 100);
+    expect(first.evs.hp).toBe(39960);
+    expect(first.evs.special).toBe(65535);
+    history.clear(first);
+    history.undo(first);
+    expect(first.evs.special).toBe(65535);
+    expect(second.evs.speed).toBe(200);
+    history.undo(second);
+    expect(second.evs.speed).toBe(0);
+  });
+
+  it("ignores invalid batch sizes and keeps the latest 50 undo steps", () => {
+    const history = new BattleHistory();
+    const target = trainee();
+    const one = source({ speed: 1 });
+    for (const count of [0, 1.5, -1, NaN, 1000])
+      expect(history.record(target, one, 4, count)).toBe(0);
+    for (let i = 0; i < 51; i++) history.record(target, one, 4);
+    for (let i = 0; i < 51; i++) history.undo(target);
+    expect(target.evs.speed).toBe(1);
   });
 });

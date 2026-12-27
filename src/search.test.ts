@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { matchesFilter, matchesPokemon, sortPokemon } from "./search.ts";
+import {
+  matchesFilter,
+  matchesName,
+  matchesPokemon,
+  sortPokemon,
+} from "./search.ts";
 import { defaultState, type Pokemon } from "./types.ts";
 
 const pikachu: Pokemon = {
@@ -38,12 +43,29 @@ describe("Pokémon search", () => {
     expect(matchesPokemon(pikachu, state)).toBe(false);
   });
 
-  it("shows results for a yield filter without a name query", () => {
+  it("browses by default and filters without a name query", () => {
     const state = defaultState();
-    expect(matchesPokemon(pikachu, state)).toBe(false);
+    expect(matchesPokemon(pikachu, state)).toBe(true);
     state.filterEnabled = true;
     state.filters.speed = "2";
     expect(matchesPokemon(pikachu, state)).toBe(true);
+  });
+
+  it("matches complete Pokédex numbers with or without padding", () => {
+    for (const query of ["25", "#025", " 0025 "])
+      expect(matchesName(pikachu, query)).toBe(true);
+    for (const query of ["2", "#250", "#"])
+      expect(matchesName(pikachu, query)).toBe(false);
+  });
+
+  it("accepts common punctuation and accents and respects prefix mode", () => {
+    expect(matchesName({ ...pikachu, name: "Flabébé" }, "flabebe")).toBe(true);
+    expect(matchesName({ ...pikachu, name: "Mr. Mime" }, "mrmime")).toBe(true);
+    expect(matchesName({ ...pikachu, name: "Farfetch’d" }, "Farfetch'd")).toBe(
+      true,
+    );
+    expect(matchesName(pikachu, "kachu", false)).toBe(false);
+    expect(matchesName(pikachu, "PIKA", false)).toBe(true);
   });
 
   it("sorts without mutating the source", () => {

@@ -49,3 +49,59 @@ export const recordBattleYield = (
   }
   return gained;
 };
+
+export const totalStats = (trainee: Trainee, generation: Generation): number =>
+  statsForGeneration(generation).reduce(
+    (sum, stat) => sum + trainee.evs[stat],
+    0,
+  );
+
+export const MAX_BATTLES = 999;
+interface Battle {
+  before: Trainee["evs"];
+  source: string;
+  count: number;
+  gained: number;
+}
+
+// Store actual totals before each action. Subtracting nominal yields at a cap
+// would take away points earned before this battle.
+export class BattleHistory {
+  private readonly entries = new WeakMap<Trainee, Battle[]>();
+
+  record(
+    trainee: Trainee,
+    pokemon: Pokemon,
+    generation: Generation,
+    count = 1,
+  ): number {
+    if (!Number.isInteger(count) || count < 1 || count > MAX_BATTLES) return 0;
+    const before = { ...trainee.evs };
+    let gained = 0;
+    for (let i = 0; i < count; i++) {
+      const gain = recordBattleYield(trainee, pokemon, generation);
+      if (!gain) break;
+      gained += gain;
+    }
+    if (gained) {
+      const entries = this.entries.get(trainee) ?? [];
+      entries.push({ before, source: pokemon.name, count, gained });
+      if (entries.length > 50) entries.shift();
+      this.entries.set(trainee, entries);
+    }
+    return gained;
+  }
+
+  last(trainee: Trainee): Battle | undefined {
+    return this.entries.get(trainee)?.at(-1);
+  }
+
+  undo(trainee: Trainee): void {
+    const battle = this.entries.get(trainee)?.pop();
+    if (battle) trainee.evs = battle.before;
+  }
+
+  clear(trainee: Trainee): void {
+    this.entries.delete(trainee);
+  }
+}

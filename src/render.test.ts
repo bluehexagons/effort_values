@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { renderResult } from "./render.ts";
-import type { Pokemon } from "./types.ts";
+import { renderResult, renderTracker, traineeSprite } from "./render.ts";
+import { emptyEvs, type Pokemon } from "./types.ts";
 
 const pikachu: Pokemon = {
   id: "025",
@@ -54,15 +54,48 @@ describe("result rendering", () => {
     expect(result).toContain('class="sprite-wrap no-sprite"');
   });
 
-  it("disables yield actions until a trainee is selected", () => {
-    expect(renderResult(pikachu, 4, false, false)).toContain(
-      'class="primary-action yield-action" data-action="yield" data-id="025" disabled',
-    );
+  it("lets a player log a battle without prior setup", () => {
+    const html = renderResult(pikachu, 4, false, false);
+    expect(html).toContain('aria-label="Add Pikachu battle"');
+    expect(html).not.toContain("disabled");
+    expect(html).toContain("+2 Speed");
   });
 
-  it("shows when a Pokémon is already saved", () => {
-    expect(renderResult(pikachu, 4, false, true, true)).toContain(
-      'aria-label="Pikachu saved for later" disabled',
+  it("shows saved status as a reversible toggle", () => {
+    expect(renderResult(pikachu, 4, false, true)).toContain(
+      'aria-pressed="true" aria-label="Save Pikachu"',
     );
+    expect(renderResult(pikachu, 4, false, false)).toContain(
+      'aria-pressed="false" aria-label="Save Pikachu"',
+    );
+  });
+});
+
+describe("active trainee", () => {
+  it("matches a legacy name, but keeps a chosen species after a nickname change", () => {
+    const trainee = { id: "one", name: "PIKACHU", evs: emptyEvs() };
+    expect(traineeSprite(trainee, [pikachu])).toBe(pikachu);
+    expect(
+      traineeSprite({ ...trainee, name: "Sparky", speciesId: pikachu.id }, [
+        pikachu,
+      ]),
+    ).toBe(pikachu);
+  });
+
+  it("escapes nicknames and displays progress using the generation's stat model", () => {
+    const trainee = {
+      id: "one",
+      name: "<b>Team</b>",
+      evs: { ...emptyEvs(), speed: 123 },
+    };
+    const current = renderTracker(trainee, [pikachu], 9, "");
+    expect(current).toContain("&lt;b&gt;Team&lt;/b&gt;");
+    expect(current).toContain("123</strong> / 510");
+    expect(current).toContain('class="track overall"');
+    const legacy = renderTracker(trainee, [pikachu], 2, "");
+    expect(legacy).toContain("65,535");
+    expect(legacy).toContain("Special");
+    expect(legacy).not.toContain("Sp. Atk");
+    expect(legacy).not.toContain("510");
   });
 });

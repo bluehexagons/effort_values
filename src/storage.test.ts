@@ -138,3 +138,46 @@ describe("generation profiles", () => {
     expect(loadState()).toEqual({ state: linked, fromLink: true });
   });
 });
+
+describe("profile compatibility", () => {
+  it("preserves version 5 trainees without species and selects the first available trainee", () => {
+    const state = sanitizeState({
+      version: 5,
+      generation: 5,
+      trainees: [{ id: "my-id", name: "My team", evs: { defense: 155 } }],
+      quickReference: ["025"],
+      showAllWhenEmpty: false,
+    });
+    expect(state.trainees[0]).toMatchObject({
+      name: "My team",
+      evs: { defense: 155 },
+    });
+    expect(state.selectedTraineeId).toBe("my-id");
+    expect(state.quickReference).toEqual(["025"]);
+  });
+
+  it("starts new profiles ready to log and preserves an intentionally empty team", () => {
+    const fresh = defaultState(1);
+    expect(fresh.trainees[0]?.id).toBe(fresh.selectedTraineeId);
+    expect(sanitizeState({ ...fresh, trainees: [] })).toMatchObject({
+      trainees: [],
+      selectedTraineeId: null,
+    });
+  });
+
+  it("can decline a shared profile without replacing local progress", () => {
+    const local = defaultState(3);
+    local.trainees[0]!.evs.speed = 12;
+    const linked = defaultState(9);
+    linked.trainees[0]!.name = "Sparky ✨";
+    stubStorage({
+      "effort-values-active-generation": "3",
+      "effort-values-state-v5-g3": JSON.stringify(local),
+    });
+    vi.stubGlobal("window", {
+      location: { hash: `#state=${encodeState(linked)}` },
+    });
+    expect(loadState()).toEqual({ state: linked, fromLink: true });
+    expect(loadState(false)).toEqual({ state: local, fromLink: false });
+  });
+});

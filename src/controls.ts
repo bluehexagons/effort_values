@@ -1,168 +1,247 @@
-import { byId, setInput } from "./dom.ts";
+import type { App } from "./app.ts";
+import { byId, closeDialog, openDialog, setInput } from "./dom.ts";
+import { generationNote } from "./generation.ts";
+import { escapeHtml, statLabel } from "./render.ts";
+import { filterPattern } from "./state-validation.ts";
 import { clearStoredState, encodeState } from "./storage.ts";
 import {
   defaultState,
+  emptyFilters,
   statsForGeneration,
   type Generation,
   type SortKey,
-  type YieldFilters,
+  type StatKey,
 } from "./types.ts";
-import { syncControls, updateFilterDisclosure } from "./view.ts";
-import type { App } from "./app.ts";
+import { activeFilters, renderResults, syncControls } from "./view.ts";
 
-export const bindControls = (app: App): void => {
-  byId<HTMLInputElement>("search").addEventListener("input", (event) => {
-    app.state.query = (event.currentTarget as HTMLInputElement).value.slice(
-      0,
-      80,
-    );
-    app.updateAndRender();
-  });
-  byId<HTMLInputElement>("within-filter").addEventListener(
-    "change",
-    (event) => {
-      app.state.matchAnywhere = (
-        event.currentTarget as HTMLInputElement
-      ).checked;
-      app.updateAndRender();
-    },
+const showFilters = (app: App, refresh: () => void): void => {
+  const state = app.state;
+  const stats = statsForGeneration(state.generation);
+  openDialog(
+    "Filters",
+    `<form id="filter-form">
+    <p>Combine yields by stat. Use <b>2</b> for exactly 2, <b>2+</b> for at least 2 or <b>1-</b> for at most 1. Leave other stats blank.</p>
+    <div class="fields">${stats
+      .map(
+        (stat) =>
+          `<label>${statLabel(stat)}<input id="filter-${stat}" maxlength="8" placeholder="Any" value="${state.filterEnabled ? escapeHtml(state.filters[stat]) : ""}"></label>`,
+      )
+      .join("")}</div>
+    <label class="check"><input type="checkbox" id="prefix" ${state.matchAnywhere ? "" : "checked"}>Match only the start of a name</label>
+    <label class="check"><input type="checkbox" id="dim" ${state.showNonMatches ? "checked" : ""}>Show non-matches dimmed</label>
+    <div class="form-actions"><button type="button" class="plain" id="clear-filters">Clear filters</button>
+    <button type="submit" class="primary">Apply filters</button></div>
+  </form>`,
   );
-  byId<HTMLInputElement>("showall").addEventListener("change", (event) => {
-    app.state.showNonMatches = (
-      event.currentTarget as HTMLInputElement
-    ).checked;
-    app.updateAndRender();
+  byId("clear-filters").addEventListener("click", () => {
+    state.filters = emptyFilters();
+    state.filterEnabled = false;
+    state.matchAnywhere = true;
+    state.showNonMatches = false;
+    closeDialog();
+    refresh();
   });
-  byId<HTMLInputElement>("loadall").addEventListener("change", (event) => {
-    app.state.showAllWhenEmpty = (
-      event.currentTarget as HTMLInputElement
-    ).checked;
-    app.updateAndRender();
+  const form = byId<HTMLFormElement>("filter-form");
+  form.addEventListener("input", (event) => {
+    if (event.target instanceof HTMLInputElement)
+      event.target.setCustomValidity("");
   });
-  byId<HTMLInputElement>("byev").addEventListener("change", (event) => {
-    app.state.filterEnabled = (event.currentTarget as HTMLInputElement).checked;
-    byId("evform").hidden = !app.state.filterEnabled;
-    byId("ev-options").classList.toggle(
-      "filter-expanded",
-      app.state.filterEnabled,
-    );
-    updateFilterDisclosure(app);
-    app.updateAndRender();
-  });
-  byId<HTMLSelectElement>("result-sort").addEventListener("change", (event) => {
-    app.state.sortKey = (event.currentTarget as HTMLSelectElement)
-      .value as SortKey;
-    app.state.sortDescending = false;
-    app.updateAndRender();
-  });
-  byId("reverse-sort").addEventListener("click", () => {
-    app.state.sortDescending = !app.state.sortDescending;
-    app.updateAndRender();
-  });
-  byId("filter-grid").addEventListener("input", (event) => {
-    const input = event.target;
-    if (!(input instanceof HTMLInputElement) || !input.dataset.filter) return;
-    const key = input.dataset.filter as keyof YieldFilters;
-    app.state.filters[key] = input.value.slice(0, 8);
-    input.setAttribute(
-      "aria-invalid",
-      /^(?:\*|\d+[+-]?)?$/.test(input.value.trim()) ? "false" : "true",
-    );
-    updateFilterDisclosure(app);
-    app.updateAndRender();
-  });
-  byId("filter-grid").addEventListener("click", (event) => {
-    if (
-      !(event.target instanceof Element) ||
-      !event.target.closest("#clear-filters")
-    )
-      return;
-    for (const key of statsForGeneration(app.state.generation))
-      app.state.filters[key] = "";
-    syncControls(app);
-    app.updateAndRender();
-  });
-  byId<HTMLSelectElement>("generation").addEventListener(
-    "change",
-    async (event) => {
-      const selector = event.currentTarget as HTMLSelectElement;
-      const generation = Number(selector.value) as Generation;
-      const oldGeneration = app.state.generation;
-      selector.disabled = true;
-      byId<HTMLButtonElement>("reset-state").disabled = true;
-      try {
-        const saved = await app.selectGeneration(generation);
-        history.replaceState(null, "", window.location.href.split("#")[0]);
-        syncControls(app);
-        app.updateAndRender();
-        app.status(
-          `Generation ${generation} loaded${saved ? "" : "; local saving is unavailable"}`,
-        );
-      } catch (error) {
-        console.error(error);
-        setInput("generation", String(oldGeneration));
-        app.status(`Could not load Generation ${generation}`);
-      } finally {
-        selector.disabled = false;
-        byId<HTMLButtonElement>("reset-state").disabled = false;
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const filters = emptyFilters();
+    for (const stat of stats) {
+      const input = byId<HTMLInputElement>(`filter-${stat}`);
+      const value = input.value.trim();
+      if (!filterPattern.test(value)) {
+        input.setCustomValidity("Use a number, optionally followed by + or -.");
+        input.reportValidity();
+        return;
       }
-    },
-  );
-  byId("toggle-filter-fields").addEventListener("click", () => {
-    const options = byId("ev-options");
-    options.classList.toggle("filter-expanded");
-    updateFilterDisclosure(app);
-  });
-  byId("share-state").addEventListener("click", async () => {
-    const url = `${window.location.href.split("#")[0]}#state=${encodeState(app.state)}`;
-    history.replaceState(null, "", url);
-    try {
-      await navigator.clipboard.writeText(url);
-      app.status("Share link copied");
-    } catch {
-      app.status("Share link ready in the address bar");
+      filters[stat] = value;
     }
+    state.filters = filters;
+    state.filterEnabled = true;
+    state.matchAnywhere = !byId<HTMLInputElement>("prefix").checked;
+    state.showNonMatches = byId<HTMLInputElement>("dim").checked;
+    closeDialog();
+    refresh();
   });
+};
+
+const showHelp = (app: App): void => {
+  openDialog(
+    "How to use EV Trainer",
+    `<div class="help">
+    <p><b>Pick a trainee.</b> Select the name to switch trainees, or use Edit to change species, nickname or totals. Each generation saves separately in this browser.</p>
+    <p><b>Find an opponent.</b> Search by name or number, tap a stat for positive yields, or star Pokémon you battle often.</p>
+    <p><b>Record a battle.</b> Use Add once per win. Select a Pokémon’s name to add several battles. Undo reverses the last entry for that trainee during this session.</p>
+    <h3>Generation ${app.state.generation}</h3>
+    <p>${generationNote(app.state.generation)}</p>
+    <button class="plain danger" id="reset-state">Clear all local data</button>
+  </div>`,
+  );
   byId("reset-state").addEventListener("click", () => {
     if (
       !window.confirm(
-        "Clear saved trainees, reference Pokémon, and settings on this device?",
+        "Remove trainees, progress, saved Pokémon and settings for ALL generations on this device?",
       )
     )
       return;
     try {
       clearStoredState();
     } catch {
-      app.status("Saved data could not be cleared in this browser");
+      byId("reset-state").textContent =
+        "Could not clear local data. Try again.";
       return;
     }
-    history.replaceState(null, "", window.location.href.split("#")[0]);
+    closeDialog();
     app.sessionProfiles.clear();
     app.state = defaultState(app.state.generation);
     app.sessionProfiles.set(app.state.generation, app.state);
+    app.page = 0;
+    app.savedOnly = false;
     syncControls(app);
-    app.updateAndRender();
-    app.status("Saved data cleared");
+    app.status("Local data cleared");
   });
-  const dialog = byId<HTMLDialogElement>("details-dialog");
+};
+
+export const bindControls = (app: App): void => {
+  const refresh = (): void => {
+    app.page = 0;
+    renderResults(app);
+    app.persist();
+  };
+  const search = byId<HTMLInputElement>("search");
+  search.addEventListener("input", () => {
+    app.state.query = search.value;
+    refresh();
+  });
+  byId("filters").addEventListener("click", () => showFilters(app, refresh));
+  byId("stat-filters").addEventListener("click", (event) => {
+    if (!(event.target instanceof Element)) return;
+    const button = event.target.closest("button");
+    if (!button) return;
+    const stat = button.dataset.stat as StatKey;
+    const active = activeFilters(app.state);
+    const clear = !stat || (active.length === 1 && active[0] === stat);
+    app.state.filters = emptyFilters();
+    if (!clear) app.state.filters[stat] = "1+";
+    app.state.filterEnabled = !clear;
+    refresh();
+  });
+  byId("saved").addEventListener("click", () => {
+    app.savedOnly = !app.savedOnly;
+    app.page = 0;
+    renderResults(app);
+  });
+  byId("clear-saved").addEventListener("click", () => {
+    if (
+      !window.confirm(
+        "Clear all saved Pokémon from this generation? Trainee progress will be kept.",
+      )
+    )
+      return;
+    app.state.quickReference = [];
+    app.savedOnly = false;
+    refresh();
+    byId("saved").focus();
+  });
+  byId("results").addEventListener("click", (event) => {
+    if (!(event.target instanceof Element)) return;
+    const action =
+      event.target.closest<HTMLElement>("[data-action]")?.dataset.action;
+    if (action === "clear-search") {
+      search.value = app.state.query = "";
+      app.state.filters = emptyFilters();
+      app.state.filterEnabled = false;
+      app.state.matchAnywhere = true;
+      app.state.showNonMatches = false;
+      if (!app.state.quickReference.length) app.savedOnly = false;
+      refresh();
+      search.focus();
+    }
+    if (action === "next" || action === "previous") {
+      app.page += action === "next" ? 1 : -1;
+      renderResults(app);
+      byId("results").scrollIntoView();
+      byId("result-list")
+        .querySelector<HTMLElement>("button")
+        ?.focus({ preventScroll: true });
+    }
+  });
+  const sort = byId<HTMLSelectElement>("result-sort");
+  sort.addEventListener("change", () => {
+    app.state.sortKey = sort.value as SortKey;
+    app.state.sortDescending = sort.value !== "dex" && sort.value !== "name";
+    refresh();
+  });
+  byId("reverse-sort").addEventListener("click", () => {
+    app.state.sortDescending = !app.state.sortDescending;
+    refresh();
+  });
+  const selector = byId<HTMLSelectElement>("generation");
+  selector.addEventListener("change", async () => {
+    const generation = Number(selector.value) as Generation;
+    selector.disabled = true;
+    byId("app").inert = true;
+    byId<HTMLButtonElement>("help").disabled = true;
+    byId<HTMLButtonElement>("share-state").disabled = true;
+    app.hideStatus();
+    try {
+      await app.selectGeneration(generation);
+      syncControls(app);
+    } catch (error) {
+      console.error(error);
+      setInput("generation", String(app.state.generation));
+      app.status(
+        `Could not load Generation ${generation}. Try switching again.`,
+      );
+    } finally {
+      selector.disabled = false;
+      byId("app").inert = false;
+      byId<HTMLButtonElement>("help").disabled = false;
+      byId<HTMLButtonElement>("share-state").disabled = false;
+    }
+  });
+  byId("help").addEventListener("click", () => showHelp(app));
+  byId("share-state").addEventListener("click", async () => {
+    const url = `${location.href.split("#")[0]}#state=${encodeState(app.state)}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      app.status("Setup link copied");
+    } catch {
+      openDialog(
+        "Share setup",
+        '<label>Copy this link to share the current generation’s trainees, saved Pokémon and filters.<input id="share-link" readonly /></label>',
+      );
+      const input = byId<HTMLInputElement>("share-link");
+      input.value = url;
+      input.select();
+    }
+  });
+  const dialog = byId<HTMLDialogElement>("dialog");
   dialog.addEventListener("click", (event) => {
-    if (event.target === dialog) dialog.close();
+    if (event.target === dialog) closeDialog();
+  });
+  window.addEventListener("hashchange", () => {
+    if (location.hash.startsWith("#state=")) location.reload();
   });
   document.addEventListener("keydown", (event) => {
-    const target = event.target;
-    if (!(target instanceof HTMLElement)) return;
-    const isTyping = target.matches(
-      "input, textarea, select, [contenteditable=true]",
-    );
+    if (
+      dialog.open ||
+      !(event.target instanceof HTMLElement) ||
+      event.target.matches("input, textarea, select, [contenteditable=true]")
+    )
+      return;
     if (
       event.key === "/" &&
-      !isTyping &&
       !event.metaKey &&
       !event.ctrlKey &&
       !event.altKey
     ) {
       event.preventDefault();
-      byId<HTMLInputElement>("search").focus();
+      search.focus();
+      search.select();
     }
   });
 };

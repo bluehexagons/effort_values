@@ -32,9 +32,11 @@ export const encodeState = (state: AppState): string => {
     .replaceAll("/", "_")
     .replaceAll(/=+$/g, "");
 };
-export const loadState = (): { state: AppState; fromLink: boolean } => {
+export const loadState = (
+  useLink = true,
+): { state: AppState; fromLink: boolean } => {
   const linked = window.location.hash.match(/^#state=([^&]+)$/)?.[1];
-  if (linked) {
+  if (useLink && linked) {
     try {
       const decoded = decode(linked);
       if (isCurrentState(decoded))

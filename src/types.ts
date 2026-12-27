@@ -46,6 +46,7 @@ export interface Pokemon {
 export interface Trainee {
   readonly id: string;
   name: string;
+  speciesId?: string;
   evs: Record<StatKey, number>;
 }
 export type YieldFilters = Record<StatKey, string>;
@@ -57,7 +58,6 @@ export interface AppState {
   filterEnabled: boolean;
   matchAnywhere: boolean;
   showNonMatches: boolean;
-  showAllWhenEmpty: boolean;
   sortKey: SortKey;
   sortDescending: boolean;
   quickReference: string[];
@@ -90,10 +90,11 @@ export const defaultState = (generation: Generation = 4): AppState => ({
   filterEnabled: false,
   matchAnywhere: true,
   showNonMatches: false,
-  showAllWhenEmpty: false,
   sortKey: "dex",
   sortDescending: false,
   quickReference: [],
-  trainees: [],
-  selectedTraineeId: null,
+  trainees: [
+    { id: "starter", name: "Pikachu", speciesId: "025", evs: emptyEvs() },
+  ],
+  selectedTraineeId: "starter",
 });

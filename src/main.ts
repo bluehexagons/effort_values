@@ -3,28 +3,37 @@ import "./styles.css";
 import { App } from "./app.ts";
 import { bindControls } from "./controls.ts";
 import { byId } from "./dom.ts";
-import { renderApp, syncControls } from "./view.ts";
+import { icon } from "./icons.ts";
+import { syncControls } from "./view.ts";
 import { bindWorkspace } from "./workspace.ts";
 
 const app = new App();
+const header = document.querySelector("header")!;
+header.inert = true;
+for (const placeholder of document.querySelectorAll<HTMLElement>(
+  "[data-icon]",
+)) {
+  placeholder.outerHTML = icon(
+    placeholder.dataset.icon as Parameters<typeof icon>[0],
+  );
+}
 
 const start = async (): Promise<void> => {
-  bindWorkspace(app);
-  bindControls(app);
   try {
-    const fromLink = await app.initialize();
+    await app.initialize();
     syncControls(app);
-    renderApp(app);
-    app.status(
-      fromLink ? "Shared setup loaded" : "Ready — changes save automatically",
-    );
-    app.persistSoon();
+    bindControls(app);
+    bindWorkspace(app);
+    header.inert = false;
   } catch (error) {
     console.error(error);
-    byId("result-list").innerHTML =
-      '<div class="empty-state"><strong>Could not load Pokémon data.</strong><br />Refresh the page to try again.</div>';
-    app.status("Data failed to load");
+    byId("count").textContent = "Data unavailable";
+    byId("results").innerHTML =
+      '<div class="panel empty"><strong>Could not load Pokémon data.</strong><button class="primary" id="retry">Try again</button></div>';
+    byId("retry").addEventListener("click", () => location.reload());
+    byId("tracker").hidden = true;
   }
+  byId("app").inert = false;
 };
 
 void start();

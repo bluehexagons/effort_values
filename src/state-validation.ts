@@ -15,7 +15,7 @@ import {
 } from "./types.ts";
 
 const sortKeys = new Set<SortKey>(["dex", "name", ...statKeys]);
-const filterPattern = /^(?:\*|\d+[+-]?)?$/;
+export const filterPattern = /^(?:\*|\d+[+-]?)?$/;
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 const asGeneration = (value: unknown): Generation | null =>
@@ -48,6 +48,10 @@ const cleanTrainee = (
       typeof value.name === "string"
         ? value.name.replaceAll(/[\\/]/g, "").slice(0, 40)
         : "",
+    ...(typeof value.speciesId === "string" &&
+    /^\d{3,4}(?:-[a-z0-9-]+)?$/.test(value.speciesId)
+      ? { speciesId: value.speciesId }
+      : {}),
     evs,
   };
 };
@@ -112,7 +116,6 @@ export const sanitizeState = (value: unknown): AppState => {
     filterEnabled: value.filterEnabled === true,
     matchAnywhere: value.matchAnywhere !== false,
     showNonMatches: value.showNonMatches === true,
-    showAllWhenEmpty: value.showAllWhenEmpty === true,
     sortKey,
     sortDescending: value.sortDescending === true,
     quickReference: Array.isArray(value.quickReference)
@@ -129,6 +132,6 @@ export const sanitizeState = (value: unknown): AppState => {
     trainees,
     selectedTraineeId: trainees.some(({ id }) => id === selected)
       ? selected
-      : null,
+      : (trainees[0]?.id ?? null),
   };
 };

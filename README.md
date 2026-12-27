@@ -1,6 +1,6 @@
-# Pokémon Training Planner
+# EV Trainer
 
-A static Pokémon battle-yield search and training tracker for Generations I–IX. Search by name or yield, save common battle sources, and track named trainees. Progress is saved separately for each generation in your browser; share links include the selected generation.
+EV Trainer is a static Pokémon battle-yield search and training tracker for Generations I–IX. It saves your trainees, battle sources and search settings separately for each generation in this browser.
 
 ## Game rules and scope
 
@@ -12,12 +12,11 @@ The lists contain species and forms from a generation, not game-specific encount
 
 ## Using the planner
 
-1. Choose the game generation, then add a trainee. A new trainee is selected automatically.
-2. Search for a Pokémon or enable yield filters.
-3. Use **Add** to record a battle yield, or **Save** for quick access.
-4. Use **Share setup** to copy a link containing the current generation's setup.
-
-The old EXP search and display have been removed because EXP awards vary between games and were not reliably represented by the archived dataset.
+1. Choose a generation. New profiles start with a zero-point Pikachu. Use **Edit** to change its species, nickname or totals. Select the trainee name to switch or add trainees.
+2. Search by name or Pokédex number, or press `/` to jump to search. Select a stat for positive yields. **Filters** combines stats and accepts exact values, minimums like `2+` and maximums like `1-`.
+3. Use **+** on a result to record one battle for the active trainee. Select the Pokémon’s name for multiple battles or to add it as a trainee. Star common opponents and use **Saved** to filter the list.
+4. Check progress in the tracker. On phones, **Stats** expands the breakdown. **Undo** reverses one entry, including a whole batch. Each trainee keeps up to 50 undo steps in the current session. Reloading the page, resetting totals or manually changing them clears the corresponding undo history.
+5. **Share setup** copies a snapshot of the current generation, including nicknames, totals, saved Pokémon and search settings. Opening a link asks before replacing local progress for that generation. Undo history stays private.
 
 ## Data and attribution
 
@@ -26,6 +25,17 @@ The committed `public/data/gen3.json` through `gen9.json` files were generated f
 Generation I–II stat-experience values are derived from historical base stats in [PokéAPI](https://github.com/PokeAPI/pokeapi)'s pinned CSV dataset, released under the BSD 3-Clause license. Its copyright and license notice are retained in [DATA-LICENSES.md](public/DATA-LICENSES.md). `scripts/generate_data.py` regenerates the JSON with Python's standard library and an internet connection. Run `npm run format` afterward to format the generated files.
 
 The local sprite sheets are generated from the [PokéAPI sprites repository](https://github.com/PokeAPI/sprites) at the revision pinned in `scripts/generate_sprites.py`. One sheet holds species introduced in each generation. The browser loads a sheet only when a visible Pokémon needs it; forms currently use their species image. To regenerate the sheets, install ImageMagick 7 and run `npm run generate:sprites`, then `npm run format`. The generated sheets are committed, so ordinary development and deployment do not need ImageMagick or network access. The images retain their original owners' rights and are not covered by the application's Apache license; see [DATA-LICENSES.md](public/DATA-LICENSES.md).
+
+The interface uses a local copy of [Nunito](public/NUNITO-LICENSE.txt) under the SIL Open Font License.
+
+<details>
+<summary>Training scene artwork</summary>
+
+The [meadow backdrop](public/meadow.webp) was generated with the built-in image generation tool and encoded as WebP. The trainee sprite is rendered separately from the pinned sheets.
+
+> Draw an original ultra-wide 3:1 pixel art landscape banner for the background of a tiny RPG training panel. A sunny grassy meadow clearing on a hill, framing trees at the far left and right, layered distant turquoise mountains, a small glimpse of a blue lake, and bright blue sky with big chunky white clouds. Green foreground occupies the bottom third, with a few clusters of tiny flowers at the corners. Keep the center open and light with flat short grass where a separate sprite will stand. Cheerful, clean, nostalgic 16-bit handheld pixel art, crisp square pixels, deliberate limited palette, readable at 400 pixels wide. Full bleed. No characters, text, icons, platforms, borders or UI.
+
+</details>
 
 ## Development
 
@@ -79,8 +89,9 @@ are managed outside this repository. GitHub Pages deployment remains unchanged.
 - `src/main.ts` binds the app and starts the initial render.
 - `src/app.ts` owns profile loading, the current Pokémon list, and autosave.
 - `src/controls.ts` binds search, filter, sort, generation, share, and reset controls.
-- `src/workspace.ts` handles saved Pokémon, trainee actions, manual totals, and drag and drop.
-- `src/view.ts` updates the DOM; `src/render.ts` contains the HTML templates.
+- `src/workspace.ts` handles saved Pokémon, battles, undo and drag and drop.
+- `src/trainees.ts` handles the team picker, species search and manual totals.
+- `src/view.ts` updates the DOM; `src/render.ts` contains the HTML templates, with SVG icons from `src/icons.ts`.
 - `src/state-validation.ts` validates saved state; `src/storage.ts` handles local storage and share links.
 - `src/types.ts`, `src/data.ts`, `src/search.ts`, and `src/training.ts` hold the shared models and game logic.
 - `src/generation.ts` holds the generation-specific guidance shown in the interface.

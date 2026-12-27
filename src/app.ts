@@ -1,7 +1,7 @@
 import { loadPokemon } from "./data.ts";
 import { byId } from "./dom.ts";
-import { renderApp, updateSortDirection } from "./view.ts";
 import { loadGenerationState, loadState, saveState } from "./storage.ts";
+import { BattleHistory } from "./training.ts";
 import {
   type AppState,
   defaultState,
@@ -14,81 +14,71 @@ export class App {
   state: AppState = defaultState();
   pokemon: Pokemon[] = [];
   readonly sessionProfiles = new Map<Generation, AppState>();
-  saveTimer: number | undefined;
+  readonly history = new BattleHistory();
+  savedOnly = false;
+  page = 0;
+  private statusTimer?: number;
 
-  async initialize(): Promise<boolean> {
+  async initialize(): Promise<void> {
     const loaded = loadState();
-    const pokemon = await loadPokemon(loaded.state.generation);
-    this.state = loaded.state;
-    this.pokemon = pokemon;
-    this.sessionProfiles.set(this.state.generation, this.state);
-    this.keepKnownReferences();
-    return loaded.fromLink;
+    let state = loaded.state;
+    if (loaded.fromLink) {
+      const useLink = window.confirm(
+        `Load this shared Generation ${state.generation} setup? This replaces this generation’s trainees and saved Pokémon on this device. Cancel to keep your own setup.`,
+      );
+      if (!useLink) state = loadState(false).state;
+    }
+    await this.openProfile(state);
+    if (loaded.fromLink)
+      history.replaceState(null, "", location.href.split("#")[0]);
   }
 
-  async selectGeneration(generation: Generation): Promise<boolean> {
-    window.clearTimeout(this.saveTimer);
-    this.sessionProfiles.set(this.state.generation, this.state);
-    let saved = true;
-    try {
-      saveState(this.state);
-    } catch {
-      saved = false;
-    }
-    const pokemon = await loadPokemon(generation);
-    const state =
-      this.sessionProfiles.get(generation) ?? loadGenerationState(generation);
-    this.state = state;
-    this.pokemon = pokemon;
-    this.sessionProfiles.set(generation, state);
-    this.keepKnownReferences();
-    try {
-      saveState(state);
-    } catch {
-      saved = false;
-    }
-    return saved;
-  }
-
-  private keepKnownReferences(): void {
-    const known = new Set(this.pokemon.map(({ id }) => id));
-    this.state.quickReference = this.state.quickReference.filter((id) =>
-      known.has(id),
+  async selectGeneration(generation: Generation): Promise<void> {
+    await this.openProfile(
+      this.sessionProfiles.get(generation) ?? loadGenerationState(generation),
     );
+  }
+
+  private async openProfile(state: AppState): Promise<void> {
+    const pokemon = await loadPokemon(state.generation);
+    const known = new Set(pokemon.map(({ id }) => id));
+    state.quickReference = state.quickReference.filter((id) => known.has(id));
+    this.pokemon = pokemon;
+    this.state = state;
+    this.savedOnly = false;
+    this.page = 0;
+    this.sessionProfiles.set(state.generation, state);
+    this.persist();
   }
 
   pokemonById(id: string): Pokemon | undefined {
     return this.pokemon.find((entry) => entry.id === id);
   }
 
-  traineeById(id: string): Trainee | undefined {
-    return this.state.trainees.find((entry) => entry.id === id);
-  }
-
   selectedTrainee(): Trainee | undefined {
-    return this.state.selectedTraineeId
-      ? this.traineeById(this.state.selectedTraineeId)
-      : undefined;
+    return this.state.trainees.find(
+      (entry) => entry.id === this.state.selectedTraineeId,
+    );
   }
 
-  status(message: string): void {
-    byId("save-status").textContent = message;
+  status(message: string, undo = false): void {
+    window.clearTimeout(this.statusTimer);
+    byId("status-message").textContent = message;
+    byId("toast-undo").hidden = !undo;
+    byId("toast").hidden = false;
+    this.statusTimer = window.setTimeout(() => this.hideStatus(), 3500);
   }
 
-  persistSoon(): void {
-    window.clearTimeout(this.saveTimer);
-    this.saveTimer = window.setTimeout(() => {
-      try {
-        saveState(this.state);
-      } catch {
-        this.status("Local saving is unavailable");
-      }
-    }, 200);
+  hideStatus(): void {
+    byId("toast").hidden = true;
   }
 
-  updateAndRender(): void {
-    renderApp(this);
-    updateSortDirection(this);
-    this.persistSoon();
+  persist(): void {
+    try {
+      saveState(this.state);
+      byId("save-error").hidden = true;
+    } catch {
+      byId("save-error").hidden = false;
+    }
   }
 }

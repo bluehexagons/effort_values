@@ -14,21 +14,30 @@ export const matchesFilter = (value: number, filter: string): boolean => {
   if (match[2] === "-") return value <= target;
   return value === target;
 };
+const normalize = (text: string): string =>
+  text
+    .normalize("NFKD")
+    .toLowerCase()
+    .replaceAll(/[\p{M}\s.'’:-]/gu, "");
+
+export const matchesName = (
+  pokemon: Pokemon,
+  search: string,
+  anywhere = true,
+): boolean => {
+  const query = search.trim();
+  if (!query) return true;
+  if (/^#?\d+$/.test(query))
+    return Number(pokemon.dex) === Number(query.replace("#", ""));
+  const name = normalize(pokemon.name);
+  const term = normalize(query);
+  return !!term && (anywhere ? name.includes(term) : name.startsWith(term));
+};
+
 export const matchesPokemon = (pokemon: Pokemon, state: AppState): boolean => {
-  const query = state.query.trim().toLocaleLowerCase();
-  const name = pokemon.name.toLocaleLowerCase();
   const stats = statsForGeneration(state.generation);
-  const hasYieldFilter =
-    state.filterEnabled &&
-    stats.some((stat) => state.filters[stat].trim() !== "");
-  const nameMatches =
-    query === ""
-      ? state.showAllWhenEmpty || hasYieldFilter
-      : state.matchAnywhere
-        ? name.includes(query)
-        : name.startsWith(query);
   return (
-    nameMatches &&
+    matchesName(pokemon, state.query, state.matchAnywhere) &&
     (!state.filterEnabled ||
       stats.every((stat) =>
         matchesFilter(pokemon.evs[stat], state.filters[stat]),

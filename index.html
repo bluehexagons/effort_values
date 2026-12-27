@@ -3,173 +3,131 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#17324d" />
+    <meta name="theme-color" content="#ffffff" />
     <meta
       name="description"
       content="Search Pokémon battle yields and track training from Generations I through IX."
     />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-    <title>Pokémon Training Planner</title>
+    <title>EV Trainer • Pokémon Training Planner</title>
     <script type="module" src="/src/main.ts"></script>
   </head>
   <body>
     <noscript><h1>JavaScript is required to use the EV tracker.</h1></noscript>
-    <main id="app">
-      <header class="site-header">
-        <div>
-          <p class="eyebrow">Pokémon training utility</p>
-          <h1>Pokémon Training Planner</h1>
-          <p class="intro">
-            Find battle yields, save Pokémon you use often, and track training
-            for each trainee.
-          </p>
-        </div>
-        <div class="header-actions">
-          <button id="share-state" type="button">Share setup</button>
-          <button id="reset-state" type="button" class="quiet-button">
-            Reset data
-          </button>
-          <span id="save-status" role="status" aria-live="polite"
-            >Loading data…</span
-          >
-        </div>
-      </header>
-
-      <section
-        id="search-controls"
-        class="control-card"
-        aria-label="Search and filters"
-      >
-        <div class="generation-row">
-          <label for="generation">Game generation</label
-          ><select id="generation">
-            <option value="1">I · Red / Blue / Yellow</option>
-            <option value="2">II · Gold / Silver / Crystal</option>
-            <option value="3">III · GBA games</option>
-            <option value="4">IV · DS games</option>
-            <option value="5">V · Black 2 / White 2</option>
-            <option value="6">VI · 3DS games</option>
-            <option value="7">VII · Sun / Moon / Ultra</option>
-            <option value="8">VIII · Sword / Shield / BDSP</option>
-            <option value="9">IX · Scarlet / Violet</option>
+    <header class="site-header">
+      <div class="container header-content">
+        <h1>
+          <img width="40" height="40" src="./favicon.svg" alt="" />EV Trainer
+        </h1>
+        <div class="generation select-wrap">
+          <span data-icon="game"></span
+          ><span id="generation-label">Generation IV</span
+          ><span data-icon="down"></span>
+          <select id="generation" aria-label="Game generation">
+            <option value="1">Gen I – Red, Blue, Yellow</option>
+            <option value="2">Gen II – Gold, Silver, Crystal</option>
+            <option value="3">Gen III – RSE, FireRed, LeafGreen</option>
+            <option value="4">Gen IV – DPPt, HeartGold, SoulSilver</option>
+            <option value="5">Gen V – Black 2, White 2</option>
+            <option value="6">Gen VI – X, Y, Omega Ruby, Alpha Sapphire</option>
+            <option value="7">Gen VII – Sun, Moon, Ultra</option>
+            <option value="8">Gen VIII – Sword, Shield, BDSP</option>
+            <option value="9">Gen IX – Scarlet, Violet</option>
           </select>
-          <p id="generation-note"></p>
         </div>
-        <div class="search-main">
-          <label class="search-field" for="search"
-            ><span>Search Pokémon <kbd>/</kbd></span
-            ><input
-              id="search"
-              type="search"
-              autocomplete="off"
-              maxlength="80"
-              placeholder="Pikachu or Bulbasaur…"
-          /></label>
-          <div class="search-count">
-            <strong id="count">Loading…</strong><span>results</span>
-          </div>
-        </div>
-        <div id="ev-options">
-          <div class="ev-toggle-row">
-            <label class="ev-toggle"
-              ><input id="byev" type="checkbox" />
-              <span
-                ><strong>Filter by yield</strong
-                ><small
-                  >Use an exact number, <code>2+</code> for at least 2, or
-                  <code>1-</code> for at most 1.</small
-                ></span
-              ></label
-            >
-            <button
-              id="toggle-filter-fields"
-              type="button"
-              class="quiet-button filter-disclosure"
-              aria-expanded="false"
-            >
-              Edit values
+        <button
+          id="help"
+          class="plain"
+          aria-label="How to use EV Trainer"
+          title="How to use EV Trainer"
+        >
+          <span data-icon="help"></span
+          ><span class="wide-label">How to use</span>
+        </button>
+        <button id="share-state" class="primary" aria-label="Share setup">
+          <span data-icon="share"></span
+          ><span class="wide-label">Share setup</span>
+        </button>
+      </div>
+    </header>
+    <main id="app" class="container" inert>
+      <a href="#tracker" class="skip-link">Skip to trainee</a>
+      <p id="save-error" role="alert" hidden>
+        Local storage is unavailable. Copy a share link to keep your changes
+        before closing this page.
+      </p>
+      <div class="layout">
+        <section id="results" aria-labelledby="dex-heading">
+          <div class="section-heading">
+            <h2 id="dex-heading">Battle Pokédex</h2>
+            <button id="saved" class="outline" aria-pressed="false">
+              <span data-icon="star"></span>Saved<span id="saved-count">0</span>
             </button>
           </div>
-          <div id="evform" class="ev-filter">
-            <div id="filter-grid" class="ev-filter-grid"></div>
+          <div class="search-row">
+            <label class="search-box"
+              ><span data-icon="search"></span>
+              <input
+                type="search"
+                id="search"
+                maxlength="80"
+                autocomplete="off"
+                placeholder="Search by name or number"
+                aria-label="Search by name or Pokédex number"
+                aria-keyshortcuts="/"
+              />
+              <kbd>/</kbd>
+            </label>
+            <button id="filters" class="outline" aria-label="Filters">
+              <span data-icon="filters"></span
+              ><span class="filter-label">Filters</span
+              ><span id="filter-count" hidden></span>
+            </button>
           </div>
-        </div>
-        <details id="settings" class="advanced-settings">
-          <summary>Search options</summary>
-          <div>
-            <label
-              ><input id="within-filter" type="checkbox" /> Match anywhere in
-              name</label
-            >
-            <label
-              ><input id="showall" type="checkbox" /> Show non-matches
-              dimmed</label
-            >
-            <label
-              ><input id="loadall" type="checkbox" /> Browse all when search is
-              empty</label
-            >
-          </div>
-        </details>
-      </section>
-
-      <div id="main-layout">
-        <section id="results" aria-label="Search results">
-          <div class="results-heading">
-            <div>
-              <p class="eyebrow">Battle sources</p>
-              <h2>Yield results</h2>
-              <span
-                id="selected-trainee-summary"
-                class="selected-summary"
-                role="status"
-                aria-live="polite"
-                >Add a trainee to track yields</span
-              >
+          <div
+            id="stat-filters"
+            role="group"
+            aria-label="Filter by yield"
+          ></div>
+          <div class="panel dex-panel">
+            <div class="list-head">
+              <span id="count" role="status">Loading…</span>
+              <span id="yield-label">EV yield</span>
+              <div class="sorting">
+                <button
+                  id="reverse-sort"
+                  class="plain"
+                  aria-label="Reverse sort order"
+                >
+                  <span data-icon="sort"></span>
+                </button>
+                <div class="select-wrap">
+                  <span id="sort-label"></span><span data-icon="down"></span>
+                  <select id="result-sort" aria-label="Sort by"></select>
+                </div>
+              </div>
             </div>
-            <div class="sort-controls">
-              <label for="result-sort">Sort by</label>
-              <select id="result-sort"></select>
-              <button
-                id="reverse-sort"
-                type="button"
-                class="icon-button sort-direction"
-                title="Sort ascending"
-                aria-label="Sort ascending"
-              >
-                ↑
-              </button>
-            </div>
+            <div id="result-list"></div>
+            <nav id="pagination" aria-label="Result pages"></nav>
+            <button id="clear-saved" class="plain danger" hidden>
+              Clear saved list
+            </button>
           </div>
-          <div id="result-list" class="result-list"></div>
         </section>
-        <div id="workspace-column">
-          <div class="workspace-heading">
-            <div>
-              <p class="eyebrow">Your session</p>
-              <h2>Training workspace</h2>
-              <p>
-                Add a trainee, then search for Pokémon to record their yields.
-              </p>
-            </div>
+        <section id="tracker" tabindex="-1" aria-label="Training tracker">
+          <div class="section-heading">
+            <h2 id="tracker-heading">EV tracker</h2>
             <button
               id="add-trainee"
-              type="button"
-              class="primary-action"
               data-action="add-trainee"
+              class="plain text-action"
             >
-              Add trainee
+              <span data-icon="plus"></span>Add trainee
             </button>
           </div>
-          <section id="workspace" aria-label="Saved lists">
-            <div id="evtracker"></div>
-            <div id="quickchart"></div>
-          </section>
-        </div>
+          <div id="evtracker" class="panel"></div>
+        </section>
       </div>
-      <dialog id="details-dialog" aria-labelledby="details-title">
-        <div id="details-content"></div>
-      </dialog>
       <footer id="cc">
         Pokémon and related names are trademarks of their respective owners. EV
         tables:
@@ -197,8 +155,15 @@
           target="_blank"
           rel="noopener noreferrer"
           >PokéAPI sprites</a
-        >. Source code is available under the repository license.
+        >. Typeface: <a href="./NUNITO-LICENSE.txt">Nunito</a>.
       </footer>
     </main>
+    <dialog id="dialog" aria-labelledby="dialog-title">
+      <div id="dialog-body"></div>
+    </dialog>
+    <div id="toast" hidden>
+      <span id="status-message" role="status"></span
+      ><button class="plain" id="toast-undo" data-action="undo">Undo</button>
+    </div>
   </body>
 </html>
