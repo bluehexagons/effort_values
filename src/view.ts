@@ -2,6 +2,7 @@ import type { App } from "./app.ts";
 import { byId, setInput } from "./dom.ts";
 import { icon } from "./icons.ts";
 import { renderResult, renderTracker, statLabel } from "./render.ts";
+import { drawScene } from "./scene.ts";
 import { matchesPokemon, sortPokemon } from "./search.ts";
 import { statLabels, statsForGeneration, type AppState } from "./types.ts";
 
@@ -52,12 +53,13 @@ export const renderTraining = (app: App): void => {
       : undefined;
   container.innerHTML = renderTracker(
     trainee,
-    app.pokemon,
     app.state.generation,
     last
       ? `${last.source}${last.count > 1 ? ` × ${last.count}` : ""} (+${last.gained})`
       : "",
   );
+  const scene = container.querySelector("canvas")?.getContext("2d");
+  if (scene) void drawScene(scene, trainee, app.pokemon);
   container.classList.toggle("empty-tracker", !trainee);
   container
     .querySelector(".expand")

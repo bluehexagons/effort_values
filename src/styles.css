@@ -608,7 +608,6 @@ kbd {
   gap: 5px;
 }
 .scene {
-  /* Center and crop at whole multiples of the native pixel grid. */
   --zoom: 3;
   position: relative;
   display: grid;
@@ -616,36 +615,11 @@ kbd {
   overflow: hidden;
   height: 150px;
 }
-.scene::before {
-  content: "";
+.scene canvas {
   position: absolute;
-  width: 132px;
-  height: 64px;
+  background: #c3eeff;
   image-rendering: pixelated;
-  background: #c3eeff url("/meadow.png") no-repeat;
   transform: scale(var(--zoom));
-}
-.scene .sprite-wrap {
-  width: 40px;
-  height: 40px;
-  transform: scale(var(--zoom));
-}
-.scene .sprite-art {
-  transform: none;
-}
-.scene .sprite-wrap::before {
-  content: "";
-  position: absolute;
-  top: 33px;
-  width: 14px;
-  height: 6px;
-  color: #74b849;
-  background: currentColor;
-  box-shadow:
-    -5px 0 0 -1px,
-    5px 0 0 -1px,
-    -8px 0 0 -2px,
-    8px 0 0 -2px;
 }
 .tracker-top {
   justify-content: space-between;

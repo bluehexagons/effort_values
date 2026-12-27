@@ -76,11 +76,11 @@ export const traineeSprite = (
 
 export const renderTracker = (
   trainee: Trainee | undefined,
-  pokemon: readonly Pokemon[],
   generation: Generation,
   lastBattle: string,
 ): string => {
-  const scene = `<div class="scene">${trainee ? sprite(traineeSprite(trainee, pokemon)) : ""}</div>`;
+  const scene =
+    '<div class="scene" aria-hidden="true"><canvas width="132" height="64"></canvas></div>';
   if (!trainee)
     return `${scene}<div class="empty"><strong>Who’s training?</strong>
     <button class="primary" data-action="add-trainee">${icon("plus")}Add trainee</button></div>`;

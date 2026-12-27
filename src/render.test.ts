@@ -88,11 +88,12 @@ describe("active trainee", () => {
       name: "<b>Team</b>",
       evs: { ...emptyEvs(), speed: 123 },
     };
-    const current = renderTracker(trainee, [pikachu], 9, "");
+    const current = renderTracker(trainee, 9, "");
+    expect(current).toContain('<canvas width="132" height="64"></canvas>');
     expect(current).toContain("&lt;b&gt;Team&lt;/b&gt;");
     expect(current).toContain("123</strong> / 510");
     expect(current).toContain('class="track overall"');
-    const legacy = renderTracker(trainee, [pikachu], 2, "");
+    const legacy = renderTracker(trainee, 2, "");
     expect(legacy).toContain("65,535");
     expect(legacy).toContain("Special");
     expect(legacy).not.toContain("Sp. Atk");
