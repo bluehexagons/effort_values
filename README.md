@@ -28,7 +28,9 @@ The local sprite sheets are generated from the [PokéAPI sprites repository](htt
 
 The interface uses a local copy of [Nunito](public/NUNITO-LICENSE.txt) under the SIL Open Font License.
 
-The [meadow backdrop](public/meadow.png) is a 132 × 64 indexed PNG. Edit it at its native size. The tracker draws the meadow, shadow and trainee together on one 132 × 64 canvas so their pixel boundaries stay aligned at fractional display scales. The browser enlarges the canvas by 3× on desktop and 2× in the compact layout, cropping the landscape at the panel edges.
+The [meadow backdrop](public/meadow.png) is an original pixel drawing inspired by [Mount Coronet and Lake Verity in Sinnoh](https://diamondpearl.pokemon.com/en-us/story/). The pink flowers are based on [Gracideas](https://bulbapedia.bulbagarden.net/wiki/Gracidea_Flower).
+
+Edit the indexed PNG at its native size of 132 × 64. The tracker draws the meadow, shadow and trainee together on one 132 × 64 canvas so their pixel boundaries stay aligned at fractional display scales. The browser enlarges the canvas by 3× on desktop and 2× in the compact layout, cropping the landscape at the panel edges.
 
 The Poké Ball has three pixel drawings. The header displays the [20 px](public/ball-20.png) or [16 px](public/ball-16.png) version at 2×. The [32 px](public/ball-32.png) version stands in for missing sprites. Browser tabs use the 16 px and 32 px versions.
 
