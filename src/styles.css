@@ -464,12 +464,23 @@ kbd {
   padding-block: 9px;
 }
 .result.dim {
-  opacity: 0.5;
+  background: #f4f7fc;
+}
+.result.dim .sprite-wrap {
+  opacity: 0.55;
+}
+.result.dim .identity {
+  color: var(--muted);
 }
 .result:hover,
 .result:focus-within {
   background: #fafcff;
+}
+.result:is(:hover, :focus-within) .sprite-wrap {
   opacity: 1;
+}
+.result:is(:hover, :focus-within) .identity {
+  color: var(--ink);
 }
 .identity {
   text-align: left;
@@ -604,7 +615,6 @@ kbd {
 }
 #result-list {
   overflow-y: auto;
-  overscroll-behavior-y: contain;
   scrollbar-color: #afbdd4 transparent;
   scrollbar-width: thin;
   --row-height: 76px;
@@ -612,16 +622,12 @@ kbd {
 #result-list:focus-visible {
   outline-offset: -3px;
 }
-#result-list > [data-start]:empty {
-  height: calc(var(--rows) * var(--row-height));
+.result-group:not(:first-child, :last-child) {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto calc(var(--rows) * var(--row-height));
 }
 #result-list.stat-experience {
   --row-height: 90px;
-}
-@media (max-height: 680px) {
-  #result-list {
-    overscroll-behavior-y: auto;
-  }
 }
 .drop-target {
   outline: 3px dashed var(--blue);
@@ -998,13 +1004,11 @@ dialog:has(#dex-browser) {
   flex-wrap: wrap;
   row-gap: 3px;
 }
-#dex-browser {
-  touch-action: pan-y pinch-zoom;
-}
 #detail-art {
   position: relative;
   max-width: 396px;
   margin: auto;
+  touch-action: pan-y pinch-zoom;
 }
 #detail-art .scene {
   --zoom: 3;
@@ -1030,11 +1034,12 @@ dialog:has(#dex-browser) {
   width: 24px;
   height: 24px;
 }
-#detail-art button:disabled {
+#detail-art button[aria-disabled="true"] {
   opacity: 0.6;
+  cursor: default;
 }
 @media (hover: hover) {
-  #detail-art button:not(:disabled):hover {
+  #detail-art button[aria-disabled="false"]:hover {
     background: var(--blue);
     color: white;
   }
@@ -1071,6 +1076,9 @@ dialog:has(#dex-browser) {
 }
 .details .yields {
   justify-content: center;
+}
+.details .sprite-note {
+  color: var(--muted);
 }
 #battle-form {
   grid-template-columns: 100px minmax(0, 1fr);
@@ -1171,9 +1179,6 @@ dialog:has(#dex-browser) {
 @media (max-width: 940px) {
   #results {
     max-height: max(450px, calc(100dvh - 232px));
-  }
-  .layout:has(.expanded) #result-list {
-    overscroll-behavior-y: auto;
   }
   .container {
     width: min(92%, 730px);

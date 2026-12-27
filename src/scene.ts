@@ -41,13 +41,12 @@ export const drawScene = (
 // a pixel boundary once, even where the sprite overlaps the meadow.
 export const drawPokemonScene = async (ctx: SceneContext, dex?: string) => {
   const sheet = dex && spriteForDex(dex);
-  const [meadow, sprite] = await Promise.all([
-    loadImage(`${import.meta.env.BASE_URL}meadow.png`),
-    sheet && loadImage(sheet.url),
-  ]);
+  const spriteImage = sheet && loadImage(sheet.url);
+  const meadow = await loadImage(`${import.meta.env.BASE_URL}meadow.png`);
   if (meadow) ctx.drawImage(meadow, 0, 0);
   if (dex === undefined) return;
 
+  const sprite = await spriteImage;
   if (sheet && sprite) {
     const size = spriteCellSize;
     const spriteLeft = 66 - size / 2;

@@ -40,6 +40,35 @@ const setup = () => {
 };
 
 describe("trainee scene", () => {
+  it("paints the meadow while the sprite sheet is still loading", async () => {
+    const ctx = setup();
+    const sheet = Promise.withResolvers<void>();
+    vi.stubGlobal(
+      "Image",
+      class {
+        src = "";
+        async decode() {
+          if (this.src.endsWith("gen5.png")) await sheet.promise;
+        }
+      },
+    );
+    const dog = { id: "506", name: "Lillipup", dex: "506", evs: emptyEvs() };
+    const drawing = drawScene(ctx, dog, [dog]);
+    try {
+      await vi.waitFor(() =>
+        expect(ctx.drawImage).toHaveBeenCalledExactlyOnceWith(
+          { src: expect.stringMatching(/meadow\.png$/) },
+          0,
+          0,
+        ),
+      );
+    } finally {
+      sheet.resolve();
+      await drawing;
+    }
+    expect(ctx.drawImage).toHaveBeenCalledTimes(2);
+  });
+
   it("draws the meadow and Pikipek at native size on the same grid", async () => {
     const ctx = setup();
     ctx.fill(14, 4, 12, 32);

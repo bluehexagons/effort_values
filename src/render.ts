@@ -51,8 +51,11 @@ export const renderResult = (
   saved: boolean,
 ): string => {
   const name = escapeHtml(pokemon.name);
+  const detailLabel = dimmed
+    ? ` aria-label="${name} #${pokemon.dex}, outside filters"`
+    : "";
   return `<article class="result${generation <= 2 ? " legacy" : ""}${dimmed ? " dim" : ""}" data-id="${pokemon.id}" draggable="true">
-    <button class="identity plain" data-action="details" title="View ${name} or log multiple battles">${identity(pokemon)}</button>
+    <button class="identity plain" data-action="details" title="View ${name} or log multiple battles"${detailLabel}>${identity(pokemon)}</button>
     ${yields(pokemon, generation)}
     <div class="result-actions">
       <button class="plain favorite" data-action="reference" aria-pressed="${saved}" aria-label="Save ${name}" title="${saved ? "Remove from saved" : "Save for later"}">${icon("star")}</button>
@@ -138,7 +141,8 @@ export const renderDetails = (
   const amount = totalYield(pokemon, generation);
   return `<h3><a target="_blank" rel="noopener noreferrer" href="${url}" title="View ${name} on Bulbapedia" aria-label="${name} on Bulbapedia">${name} ${icon("external")}</a><small>#${pokemon.dex}</small></h3>
     <p>${dimmed ? "Outside filters · " : ""}${generation <= 2 ? "Stat experience" : `${amount} EV${amount === 1 ? "" : "s"}`} per battle</p>
-    ${yields(pokemon, generation)}`;
+    ${yields(pokemon, generation)}
+    ${pokemon.id !== pokemon.dex ? '<small class="sprite-note">Species sprite shown</small>' : ""}`;
 };
 
 export const renderBrowser = (multiple: boolean, trainee?: Trainee): string =>

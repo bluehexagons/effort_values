@@ -1,6 +1,6 @@
 import type { App } from "./app.ts";
 import { showDetails } from "./details.ts";
-import { byId } from "./dom.ts";
+import { byId, closeDialog } from "./dom.ts";
 import { focusResult } from "./result-list.ts";
 import { chooseTrainee, editTrainee, updateTeam } from "./trainees.ts";
 import { emptyEvs, MAX_QUICK_REFERENCE, type Pokemon } from "./types.ts";
@@ -45,6 +45,7 @@ export const bindWorkspace = (app: App): void => {
       });
       return;
     }
+    closeDialog();
     const gained = app.history.record(
       trainee,
       entry,

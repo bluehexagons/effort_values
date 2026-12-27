@@ -1,5 +1,5 @@
 import type { App } from "./app.ts";
-import { byId, closeDialog, openDialog } from "./dom.ts";
+import { byId, openDialog } from "./dom.ts";
 import { renderBrowser, renderDetails } from "./render.ts";
 import { focusResult } from "./result-list.ts";
 import { drawPokemonScene } from "./scene.ts";
@@ -21,6 +21,7 @@ export const showDetails = (
   );
   const dialog = byId<HTMLDialogElement>("dialog");
   const browser = byId("dex-browser");
+  const picture = byId("detail-art");
   const prev = browser.querySelector<HTMLButtonElement>(".previous");
   const next = browser.querySelector<HTMLButtonElement>(".next");
   const train = byId("train-this");
@@ -44,8 +45,9 @@ export const showDetails = (
     );
     train.textContent = `Add ${current.name} as a trainee`;
     if (prev && next) {
-      prev.disabled = index === 0;
-      next.disabled = index === items.length - 1;
+      // Keep focus on the arrow the player used when they reach an endpoint.
+      prev.setAttribute("aria-disabled", String(index === 0));
+      next.setAttribute("aria-disabled", String(index === items.length - 1));
       prev.title = items[index - 1]?.name ?? "First result";
       next.title = items[index + 1]?.name ?? "Last result";
     }
@@ -57,8 +59,6 @@ export const showDetails = (
     update();
     if (focus instanceof HTMLAnchorElement)
       browser.querySelector("a")?.focus({ preventScroll: true });
-    if (focus === prev && prev?.disabled) next?.focus({ preventScroll: true });
-    if (focus === next && next?.disabled) prev?.focus({ preventScroll: true });
   };
   update();
   prev?.addEventListener("click", () => move(-1));
@@ -88,14 +88,17 @@ export const showDetails = (
   );
 
   let start: Touch | undefined;
-  browser.addEventListener(
+  picture.addEventListener(
     "touchstart",
     (event) => {
       start = event.touches.length === 1 ? event.touches[0] : undefined;
     },
     { passive: true },
   );
-  browser.addEventListener("touchend", (event) => {
+  picture.addEventListener("touchcancel", () => {
+    start = undefined;
+  });
+  picture.addEventListener("touchend", (event) => {
     const end = event.changedTouches[0];
     if (!start || !end) return;
     const dx = end.clientX - start.clientX;
@@ -110,7 +113,6 @@ export const showDetails = (
   byId("battle-form").addEventListener("submit", (event) => {
     event.preventDefault();
     const count = byId<HTMLInputElement>("battle-count").valueAsNumber;
-    closeDialog();
     addBattle(items[index]!, count);
   });
 };

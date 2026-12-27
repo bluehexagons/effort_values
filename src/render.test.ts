@@ -75,6 +75,12 @@ describe("result rendering", () => {
       'aria-pressed="false" aria-label="Save Pikachu"',
     );
   });
+
+  it("announces dimmed results as outside the filters", () => {
+    expect(renderResult(pikachu, 9, true, false)).toContain(
+      'aria-label="Pikachu #025, outside filters"',
+    );
+  });
 });
 
 describe("Pokédex details", () => {
@@ -93,6 +99,12 @@ describe("Pokédex details", () => {
     const legacy = renderDetails(pikachu, 1, true);
     expect(legacy).toContain("Stat experience per battle");
     expect(legacy).toContain("Outside filters");
+  });
+
+  it("identifies the artwork when a form uses the species sprite", () => {
+    const form = { ...pikachu, id: "025-costume", name: "Pikachu (Costume)" };
+    expect(renderDetails(form, 9)).toContain("Species sprite shown");
+    expect(renderDetails(pikachu, 9)).not.toContain("Species sprite shown");
   });
 });
 
