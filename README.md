@@ -8,7 +8,7 @@ EV Trainer is a static Pokémon battle-yield search and training tracker for Gen
 - **Generations III–V:** The tracker uses a 510 total EV cap and a 255 per-stat cap. Generation V uses the Black 2/White 2 yield table; some original Black/White yields differ. In Generations III–IV, level 100 Pokémon do not receive battle EVs.
 - **Generations VI–IX:** The tracker uses a 510 total EV cap and a 252 per-stat cap. Generation VII excludes Let's Go, and Generation VIII excludes Legends: Arceus, which use different training systems.
 
-The lists contain species and forms from a generation, not game-specific encounter or Pokédex availability. The **Add** action records the base battle yield only. It does not calculate effects from held items, Pokérus, vitamins, or other bonuses. Where a species has forms with different yields, each differing form appears as its own result.
+The lists contain species and forms from a generation, not game-specific encounter or Pokédex availability. The **+ 1 win** action records the base battle yield only. It does not calculate effects from held items, Pokérus, vitamins, or other bonuses. Where a species has forms with different yields, each differing form appears as its own result.
 
 ## Using the planner
 
@@ -18,6 +18,8 @@ The lists contain species and forms from a generation, not game-specific encount
 4. Use **+** on a result to record one battle for the active trainee. Open its details for multiple battles or to add it as a trainee. The batch preview shows the points the trainee can gain within their current training limits. Star common opponents and use **Saved** to filter the list.
 5. Check progress in the tracker. On phones, **Stats** expands the breakdown. **Undo** reverses one entry, including a whole batch. Each trainee keeps up to 50 undo steps in the current session. Reloading the page, resetting totals or manually changing them clears the corresponding undo history.
 6. **Share setup** copies a snapshot of the current generation, including nicknames, totals, goals, saved Pokémon and search settings. Opening a link asks before replacing local progress for that generation. Undo history stays private.
+
+The theme selector in the header defaults to **Auto**, which follows the browser’s color scheme. Choose **Light** or **Dark** to override it. This preference applies to every generation in this browser and stays out of shared links.
 
 ### Planning training goals
 

@@ -102,11 +102,12 @@ describe("saved-state validation", () => {
     expect(state.selectedTraineeId).toBe("same");
   });
 
-  it("clears current generation profiles", () => {
+  it("clears generation profiles and the local theme", () => {
     const data = stubStorage({
       "effort-values-state-v5-g1": "saved",
       "effort-values-state-v5-g9": "saved",
       "effort-values-active-generation": "9",
+      "effort-values-theme": "dark",
       "other-app": "keep",
     });
     clearStoredState();

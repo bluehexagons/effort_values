@@ -23,7 +23,7 @@ export const syncControls = (app: App): void => {
   byId("tracker-heading").textContent =
     state.generation <= 2 ? "Stat tracker" : "EV tracker";
   byId("yield-label").textContent =
-    state.generation <= 2 ? "Stat experience" : "EV yield";
+    state.generation <= 2 ? "Stat experience" : "EVs per battle";
   byId("stat-filters").innerHTML =
     '<button class="stat-filter" data-stat="">All</button>' +
     stats

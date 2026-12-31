@@ -36,7 +36,7 @@ export const editGoals = (app: App, trainee: Trainee): void => {
   openDialog(
     "Training goals",
     `<form id="goal-form">
-    <p>Set target totals for <b>${traineeName(trainee)}</b>. Leave a stat blank to skip it. Battles can go past a goal.</p>
+    <p>Set targets for <b>${traineeName(trainee)}</b>. Leave unused stats blank. You can still earn points past a goal.</p>
     <div class="goal-grid">
       <span>Stat</span><span id="current-label">Current</span><span>Goal</span><span id="left-label">Left</span>
       ${stats
@@ -135,10 +135,10 @@ export const editTrainee = (
     `<form id="trainee-form">
     ${backToTeam ? `<button class="plain text-action" type="button" id="back-team">${icon("left")}Back to team</button>` : ""}
     <p id="added-trainee" role="status"></p>
-    ${pending ? `<p>Your new trainee will receive the yield from ${escapeHtml(pending.entry.name)} × ${pending.count}.</p>` : ""}
-    <label>Pokémon<input type="search" id="species" placeholder="Search name or number" autocomplete="off" maxlength="80" value="${escapeHtml(selected?.name ?? "")}" autofocus></label>
+    ${pending ? `<p>Your new trainee will earn points for ${pending.count} ${pending.count === 1 ? "win" : "wins"} against <b>${escapeHtml(pending.entry.name)}</b>.</p>` : ""}
+    <label>Pokémon<input type="search" id="species" placeholder="Search by name or number" autocomplete="off" maxlength="80" value="${escapeHtml(selected?.name ?? "")}" autofocus></label>
     <div id="choices"></div>
-    <label>Nickname (optional)<input id="nickname" maxlength="40" value="${escapeHtml(initialNickname)}" placeholder="Use Pokémon name"></label>
+    <label>Nickname (optional)<input id="nickname" maxlength="40" value="${escapeHtml(initialNickname)}" placeholder="Defaults to species name"></label>
     <div class="limits"><strong>${limit ? "Effort values" : "Stat experience"}</strong> <span>${cap.toLocaleString("en-US")} per stat${limit ? ", 510 total" : ""}</span></div>
     <div class="fields">${stats
       .map(

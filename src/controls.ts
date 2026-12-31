@@ -5,6 +5,7 @@ import { escapeHtml, statLabel } from "./render.ts";
 import { focusResult } from "./result-list.ts";
 import { filterPattern } from "./state-validation.ts";
 import { clearStoredState, encodeState } from "./storage.ts";
+import { resetTheme } from "./theme.ts";
 import {
   defaultState,
   emptyFilters,
@@ -21,7 +22,7 @@ const showFilters = (app: App, refresh: () => void): void => {
   openDialog(
     "Filters",
     `<form id="filter-form">
-    <p>Combine yields by stat. Use <b>2</b> for exactly 2, <b>2+</b> for at least 2 or <b>1-</b> for at most 1. Leave other stats blank.</p>
+    <p>Set the points you want per battle. Enter <b>2</b> for exactly 2, <b>2+</b> for at least 2 or <b>1-</b> for at most 1.</p>
     <div class="fields">${stats
       .map(
         (stat) =>
@@ -29,7 +30,7 @@ const showFilters = (app: App, refresh: () => void): void => {
       )
       .join("")}</div>
     <label class="check"><input type="checkbox" id="prefix" ${state.matchAnywhere ? "" : "checked"}>Match only the start of a name</label>
-    <label class="check"><input type="checkbox" id="dim" ${state.showNonMatches ? "checked" : ""}>Show non-matches dimmed</label>
+    <label class="check"><input type="checkbox" id="dim" ${state.showNonMatches ? "checked" : ""}>Dim other results instead of hiding them</label>
     <div class="form-actions"><button type="button" class="plain" id="clear-filters">Clear filters</button>
     <button type="submit" class="primary">Apply filters</button></div>
   </form>`,
@@ -73,14 +74,14 @@ const showHelp = (app: App): void => {
   openDialog(
     "How to use EV Trainer",
     `<div class="help">
-    <p><b>Pick a trainee.</b> Select the trainee’s name to add team members. Tap a team sprite to switch, or use the left and right arrow keys while it’s focused. Each generation saves separately in this browser.</p>
-    <p><b>Manage your team.</b> Open Team to compare stats, search by nickname, species or number, and edit any trainee. Clear the search to reorder the team with the arrows.</p>
-    <p><b>Set goals.</b> Open Goals below the stats to set target totals. In Pokédex details, select a suggested battle count to preview it. Goals don’t stop you from recording more battles.</p>
-    <p><b>Find an opponent.</b> Search by name or number, tap a stat for positive yields, or star Pokémon you battle often.</p>
-    <p><b>Browse the Pokédex.</b> Scroll through the results or open a Pokémon and swipe across the picture. The arrows and left/right keys follow your current sort and filters.</p>
-    <p><b>Record a battle.</b> Use Add once per win. Select a Pokémon’s name to choose the trainee and number of battles. Undo reverses the last entry for that trainee during this session.</p>
+    <p><b>Choose who’s training.</b> Select the trainee’s name to add or compare team members. Tap a team sprite to switch, or focus it and use the arrow keys.</p>
+    <p><b>Find an opponent.</b> Search by name or number. Choose a stat to see Pokémon that raise it. Star frequent opponents to find them under <b>Saved</b>.</p>
+    <p><b>Log a win.</b> Use <b>+</b> for one battle. Select the opponent’s name to preview multiple wins or change the trainee. Swipe the picture or use the arrows to browse.</p>
+    <p><b>Check progress.</b> On phones, expand <b>Stats</b>. Use <b>Goals</b> to plan battles or <b>Undo</b> to reverse the last entry for this trainee.</p>
     <h3>Generation ${app.state.generation}</h3>
     <p>${generationNote(app.state.generation)}</p>
+    <h3>On this device</h3>
+    <p>This browser saves each generation separately. <b>Share setup</b> copies a link to the current generation. Reloading clears undo history.</p>
     <button class="plain danger" id="reset-state">Clear all local data</button>
   </div>`,
   );
@@ -99,6 +100,7 @@ const showHelp = (app: App): void => {
       return;
     }
     closeDialog();
+    resetTheme();
     app.sessionProfiles.clear();
     app.state = defaultState(app.state.generation);
     app.sessionProfiles.set(app.state.generation, app.state);

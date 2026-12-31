@@ -73,6 +73,9 @@ export class App {
 
   hideStatus(): void {
     byId("toast").hidden = true;
+    // Expanding a collapsed tracker later must not replay an old gain.
+    for (const row of document.querySelectorAll(".stat-row.gained"))
+      row.classList.remove("gained");
   }
 
   persist(): void {

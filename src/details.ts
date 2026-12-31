@@ -23,7 +23,7 @@ export const showDetails = (
   let trainee = app.selectedTrainee();
   const { generation, trainees } = app.state;
   openDialog(
-    'Battle Pokédex <span id="detail-position"></span>',
+    'Log battles <span id="detail-position"></span>',
     renderBrowser(multiple, trainee, trainees, app.pokemon),
   );
   const dialog = byId<HTMLDialogElement>("dialog");
@@ -47,6 +47,13 @@ export const showDetails = (
           )
         : { html: "", canLog: true };
     preview.innerHTML = html;
+    if (trainee) {
+      const wins = count.validity.valid
+        ? `${count.valueAsNumber} ${count.valueAsNumber === 1 ? "win" : "wins"}`
+        : "wins";
+      submit.querySelector("span")!.textContent =
+        `Log ${wins} for ${trainee.name || "trainee"}`;
+    }
     submit.setAttribute("aria-disabled", String(!canLog));
   };
   const plan = byId("battle-goals");

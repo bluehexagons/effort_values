@@ -4,6 +4,7 @@ import { App } from "./app.ts";
 import { bindControls } from "./controls.ts";
 import { byId } from "./dom.ts";
 import { icon } from "./icons.ts";
+import { bindTheme } from "./theme.ts";
 import { syncControls } from "./view.ts";
 import { bindWorkspace } from "./workspace.ts";
 
@@ -17,6 +18,8 @@ for (const placeholder of document.querySelectorAll<HTMLElement>(
     placeholder.dataset.icon as Parameters<typeof icon>[0],
   );
 }
+
+bindTheme();
 
 const start = async (): Promise<void> => {
   try {

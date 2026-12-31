@@ -63,11 +63,11 @@ export const renderResult = (
     ? ` aria-label="${name} #${pokemon.dex}, outside filters"`
     : "";
   return `<article class="result${generation <= 2 ? " legacy" : ""}${dimmed ? " dim" : ""}" data-id="${pokemon.id}" draggable="true">
-    <button class="identity plain" data-action="details" title="View ${name} or log multiple battles"${detailLabel}>${identity(pokemon)}</button>
+    <button class="identity plain" data-action="details" title="View ${name} and log battles"${detailLabel}>${identity(pokemon)}</button>
     ${yields(pokemon.evs, generation)}
     <div class="result-actions">
       <button class="plain favorite" data-action="reference" aria-pressed="${saved}" aria-label="Save ${name}" title="${saved ? "Remove from saved" : "Save for later"}">${icon("star")}</button>
-      <button class="add-yield" data-action="yield" aria-label="Add ${name} battle" title="Add one battle">${icon("plus")}<span>Add</span></button>
+      <button class="add-yield" data-action="yield" aria-label="Log 1 win against ${name}" title="Log one win against ${name}">${icon("plus")}<span>1 win</span></button>
     </div>
   </article>`;
 };
@@ -161,12 +161,12 @@ export const renderTracker = (
         }
         ${rows}
       </div>
+      ${lastBattle ? `<div class="last-battle">Last battle <strong>${escapeHtml(lastBattle)}</strong></div>` : '<p class="battle-hint">Select a Pokémon to log multiple wins.</p>'}
       <div class="tracker-actions">
         <button class="plain" data-action="undo" ${lastBattle ? "" : "disabled"}>${icon("undo")}Undo</button>
         <button class="plain text-action" data-action="goals" aria-haspopup="dialog">${icon("goal")}Goals</button>
         <button class="plain" data-action="reset-trainee" ${total ? "" : "disabled"}>${icon("reset")}Reset</button>
       </div>
-      ${lastBattle ? `<div class="last-battle">Last battle <strong>${escapeHtml(lastBattle)}</strong></div>` : ""}
     </div>`;
 };
 
@@ -254,7 +254,7 @@ export const renderBattlePreview = (
     .join("");
   const { shortfall } = goalProgress({ ...trainee, evs }, generation);
   const warning = shortfall
-    ? `<p class="warning">With this batch, your goals would exceed the EV limit by ${shortfall}.</p>`
+    ? `<p class="warning">Your goals would exceed the EV limit by ${shortfall}.</p>`
     : "";
   if (count === 1 && !limited)
     return { html: projections + warning, canLog: true };
@@ -301,7 +301,7 @@ export const renderBrowser = (
             .join("")}</select></label>`
         : ""
     }
-    <button id="log-battle" class="primary" type="submit" aria-describedby="battle-preview">${icon("plus")}${team.length > 1 ? "Log battles" : trainee ? `Add to ${traineeName(trainee)}` : "Choose trainee"}</button>
+    <div id="battle-preview" role="status" aria-atomic="true"></div>
+    <button id="log-battle" class="primary" type="submit" aria-describedby="battle-preview">${icon("plus")}<span>${trainee ? "Log 1 win" : "Add a trainee to log battles"}</span></button>
   </form>
-  <div id="battle-preview" role="status" aria-atomic="true"></div>
   <button id="train-this" class="plain text-action"></button>`;

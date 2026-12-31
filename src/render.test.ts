@@ -64,7 +64,7 @@ describe("result rendering", () => {
 
   it("lets a player log a battle without prior setup", () => {
     const html = renderResult(pikachu, 4, false, false);
-    expect(html).toContain('aria-label="Add Pikachu battle"');
+    expect(html).toContain('aria-label="Log 1 win against Pikachu"');
     expect(html).not.toContain("disabled");
     expect(html).toContain("+2 Speed");
   });
@@ -107,8 +107,8 @@ describe("Pokédex details", () => {
       '<option value="second" selected>2. Zap &lt;2&gt; (Pikachu)</option>',
     );
     expect(renderBrowser(false, one, [one])).not.toContain("battle-trainee");
-    expect(renderBrowser(false, one, [one])).toContain("Add to Pikachu");
-    expect(renderBrowser(false)).toContain("Choose trainee");
+    expect(html).toMatch(/id="battle-preview"[\s\S]*id="log-battle"/);
+    expect(renderBrowser(false)).toContain("Add a trainee to log battles");
   });
 
   it("shows the current yield model and marks results outside the filters", () => {
@@ -216,6 +216,14 @@ describe("active trainee", () => {
         pikachu,
       ]),
     ).toBe(pikachu);
+  });
+
+  it("puts the most recent battle by Undo once training starts", () => {
+    const trainee = { id: "one", name: "Pikachu", evs: emptyEvs() };
+    expect(renderTracker(trainee, 9, "")).toContain("log multiple wins");
+    const html = renderTracker(trainee, 9, "Ivysaur × 2 (+4)");
+    expect(html).not.toContain("log multiple wins");
+    expect(html).toMatch(/Ivysaur × 2 \(\+4\)[\s\S]*data-action="undo"/);
   });
 
   it("shows reached goals and warns when other EVs leave too little room", () => {

@@ -7,6 +7,7 @@ import {
 import { isCurrentState, sanitizeState } from "./state-validation.ts";
 
 const STORAGE_PREFIX = "effort-values-state-v5-g";
+export const THEME_KEY = "effort-values-theme";
 const ACTIVE_KEY = "effort-values-active-generation";
 const asGeneration = (value: unknown): Generation | null =>
   generations.includes(value as Generation) ? (value as Generation) : null;
@@ -73,4 +74,5 @@ export const clearStoredState = (): void => {
   for (const generation of generations)
     localStorage.removeItem(`${STORAGE_PREFIX}${generation}`);
   localStorage.removeItem(ACTIVE_KEY);
+  localStorage.removeItem(THEME_KEY);
 };

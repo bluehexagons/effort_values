@@ -95,12 +95,21 @@ export const bindWorkspace = (app: App): void => {
       return;
     }
     updateTeam(app);
-    const unit =
+    const { before } = app.history.last(trainee)!;
+    const changed = statsForGeneration(app.state.generation).filter(
+      (stat) => trainee.evs[stat] > before[stat],
+    );
+    for (const stat of changed)
+      tracker.querySelector(`.stat-row.${stat}`)?.classList.add("gained");
+    const summary =
       app.state.generation <= 2
-        ? "stat experience"
-        : gained === 1
-          ? "EV"
-          : "EVs";
+        ? `+${gained.toLocaleString("en-US")} stat experience`
+        : changed
+            .map(
+              (stat) =>
+                `+${trainee.evs[stat] - before[stat]} ${statLabels[stat]}`,
+            )
+            .join(" · ");
     const met = pending.filter(
       (stat) => trainee.evs[stat] >= (trainee.goals?.[stat] ?? 0),
     );
@@ -110,10 +119,7 @@ export const bindWorkspace = (app: App): void => {
         : met.length
           ? ` · ${met.length} goals met`
           : "";
-    app.status(
-      `${trainee.name || "Trainee"} gained ${gained.toLocaleString("en-US")} ${unit}${milestone}`,
-      true,
-    );
+    app.status(`${trainee.name || "Trainee"} · ${summary}${milestone}`, true);
   };
 
   document.addEventListener("click", (event) => {
@@ -176,7 +182,7 @@ export const bindWorkspace = (app: App): void => {
     if (action === "undo" && trainee && app.history.last(trainee)) {
       app.history.undo(trainee);
       updateTeam(app);
-      app.status("Last entry undone");
+      app.status("Undid the last battle entry");
     }
     if (
       action === "reset-trainee" &&

@@ -3,7 +3,25 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#ffffff" />
+    <script>
+      // Apply the saved appearance before the module and stylesheet load.
+      {
+        const root = document.documentElement;
+        try {
+          const theme = localStorage.getItem("effort-values-theme");
+          if (theme === "dark" || theme === "light") root.dataset.theme = theme;
+        } catch {
+          // Storage is optional.
+        }
+        root.dataset.scheme =
+          root.dataset.theme ||
+          (matchMedia("(prefers-color-scheme: dark)").matches
+            ? "dark"
+            : "light");
+      }
+    </script>
     <meta
       name="description"
       content="Search Pokémon battle yields and track training from Generations I through IX."
@@ -40,6 +58,16 @@
             <option value="9">Gen IX – Scarlet, Violet</option>
           </select>
         </div>
+        <div class="select-wrap appearance">
+          <span id="theme-icon"></span
+          ><span class="wide-label" id="theme-label">Auto</span>
+          <span data-icon="down"></span>
+          <select id="theme" aria-label="Color theme">
+            <option value="auto">Auto (browser)</option>
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
+          </select>
+        </div>
         <button
           id="help"
           class="plain"
@@ -49,7 +77,12 @@
           <span data-icon="help"></span
           ><span class="wide-label">How to use</span>
         </button>
-        <button id="share-state" class="primary" aria-label="Share setup">
+        <button
+          id="share-state"
+          class="outline text-action"
+          aria-label="Share setup"
+          title="Copy a link to this setup"
+        >
           <span data-icon="share"></span
           ><span class="wide-label">Share setup</span>
         </button>
@@ -77,7 +110,7 @@
                 id="search"
                 maxlength="80"
                 autocomplete="off"
-                placeholder="Search by name or number"
+                placeholder="Find an opponent by name or #"
                 aria-label="Search by name or Pokédex number"
                 aria-keyshortcuts="/"
               />
@@ -108,7 +141,7 @@
                   <span data-icon="down"></span>
                 </button>
               </div>
-              <span id="yield-label">EV yield</span>
+              <span id="yield-label">EVs per battle</span>
               <div class="sorting">
                 <button
                   id="reverse-sort"
