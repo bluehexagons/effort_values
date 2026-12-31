@@ -98,6 +98,21 @@ The static component builds only `dist/` for serving. It is the only generated
 directory declared for cleanup. Worker enrollment, domains and access settings
 are managed outside this repository. GitHub Pages deployment remains unchanged.
 
+#### Asset caching
+
+Vite writes the JavaScript, stylesheet and font with content hashes under
+`dist/_immutable/`. Basaltwater’s static server can cache them for a year.
+Keep fixed names such as `index.html`, generation data and sprite sheets
+outside that directory so browsers can pick up changes at the same URL.
+After building, run `basaltw manifest rehearse --output dist --mount /effort_values/`
+on Linux with Nginx to check the generated serving rules locally.
+
+[GitHub Pages controls its own response headers](https://github.com/orgs/community/discussions/60087).
+It currently sends `Cache-Control: max-age=600` even for hashed files, so the
+live check can report `fingerprint_rechecked` warnings. After ten minutes
+a browser can revalidate an unchanged file with its ETag and receive a
+`304 Not Modified` without downloading the contents again.
+
 #### Check the deployed planner
 
 Run `basaltw manifest live-checks` to check GitHub Pages. To run just one check,
