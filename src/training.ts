@@ -76,6 +76,48 @@ export const calculateBattleBatch = (
   return { evs: after.evs, gained };
 };
 
+export const goalProgress = (trainee: Trainee, generation: Generation) => {
+  let total = 0;
+  let reached = 0;
+  let remaining = 0;
+  for (const stat of statsForGeneration(generation)) {
+    const goal = trainee.goals?.[stat];
+    if (!goal) continue;
+    total++;
+    if (trainee.evs[stat] >= goal) reached++;
+    else remaining += goal - trainee.evs[stat];
+  }
+  const limit = totalCap(generation);
+  return {
+    total,
+    reached,
+    remaining,
+    shortfall:
+      limit && remaining
+        ? Math.max(0, totalStats(trainee, generation) + remaining - limit)
+        : 0,
+  };
+};
+
+// A mixed yield can use the final EV on another stat. Verify the theoretical
+// minimum against the same award order used for logging a batch.
+export const battlesToGoal = (
+  trainee: Trainee,
+  pokemon: Pokemon,
+  generation: Generation,
+  stat: StatKey,
+): number | null => {
+  const goal = trainee.goals?.[stat];
+  if (!goal || trainee.evs[stat] >= goal || !pokemon.evs[stat]) return null;
+  const count = Math.ceil((goal - trainee.evs[stat]) / pokemon.evs[stat]);
+  if (
+    totalCap(generation) &&
+    calculateBattleBatch(trainee, pokemon, generation, count).evs[stat] < goal
+  )
+    return null;
+  return count;
+};
+
 interface Battle {
   before: Trainee["evs"];
   source: string;

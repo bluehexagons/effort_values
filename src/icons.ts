@@ -14,6 +14,7 @@ const paths = {
   right: '<path d="m9 6 6 6-6 6"/>',
   sort: '<path d="M6 4v16m-4-4 4 4 4-4M11 5h10m-10 5h7m-7 5h4"/>',
   edit: '<path d="m4 15-1 6 6-1L21 8q1-1-1-3l-1-1q-2-2-3-1ZM14 5l5 5"/>',
+  goal: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/>',
   undo: '<path d="M9 5 3 11l6 6m-6-6h11q7 0 7 8"/>',
   reset: '<path d="M3 4v6h6M3.5 10a8.8 8.8 0 1 1 .5 6"/>',
   external: '<path d="M14 4h6v6M20 4 9 15M9 4H4v16h16v-5"/>',

@@ -1,13 +1,14 @@
 import { icon } from "./icons.ts";
 import {
   escapeHtml,
+  goalSummary,
   sprite,
   teamLabel,
   traineeName,
   traineeSprite,
 } from "./render.ts";
 import { matchesName } from "./search.ts";
-import { totalStats } from "./training.ts";
+import { goalProgress, totalStats } from "./training.ts";
 import {
   type AppState,
   type Pokemon,
@@ -82,6 +83,7 @@ export const renderTeamRows = (
         const name = traineeName(trainee);
         const active = trainee.id === selectedTraineeId;
         const total = totalStats(trainee, generation).toLocaleString("en-US");
+        const progress = goalProgress(trainee, generation);
         const summary = limit
           ? `${total} / ${limit} EVs`
           : `${total} stat experience`;
@@ -91,6 +93,7 @@ export const renderTeamRows = (
         <span class="name">${name}${active ? icon("check") : ""}
           ${species && species.name !== trainee.name ? `<small>${escapeHtml(species.name)}</small>` : ""}
           <small>${summary}</small>
+          ${progress.total ? `<small class="text-action">${goalSummary(progress)}</small>` : ""}
         </span>
         <span class="team-stats">${stats
           .map((stat) => {

@@ -1,10 +1,16 @@
 import type { App } from "./app.ts";
 import { byId, closeDialog, openDialog } from "./dom.ts";
 import { icon } from "./icons.ts";
-import { escapeHtml, identity, statLabel, traineeSprite } from "./render.ts";
+import {
+  escapeHtml,
+  identity,
+  statLabel,
+  traineeName,
+  traineeSprite,
+} from "./render.ts";
 import { matchesName } from "./search.ts";
 import { moveTrainee, removeTrainee, renderTeamRows } from "./team.ts";
-import { totalStats } from "./training.ts";
+import { goalProgress, totalStats } from "./training.ts";
 import {
   emptyEvs,
   MAX_TRAINEES,
@@ -20,6 +26,84 @@ export const updateTeam = (app: App): void => {
   app.hideStatus();
   renderTraining(app);
   app.persist();
+};
+
+export const editGoals = (app: App, trainee: Trainee): void => {
+  const { generation } = app.state;
+  const stats = statsForGeneration(generation);
+  const cap = statCap(generation);
+  const limit = totalCap(generation);
+  openDialog(
+    "Training goals",
+    `<form id="goal-form">
+    <p>Set target totals for <b>${traineeName(trainee)}</b>. Leave a stat blank to skip it. Battles can go past a goal.</p>
+    <div class="goal-grid">
+      <span>Stat</span><span id="current-label">Current</span><span>Goal</span><span id="left-label">Left</span>
+      ${stats
+        .map(
+          (stat) => `<label for="goal-${stat}">${statLabel(stat)}</label>
+        <span id="current-${stat}">${trainee.evs[stat].toLocaleString("en-US")}</span>
+        <input id="goal-${stat}" aria-describedby="current-label current-${stat} left-label left-${stat}" type="number" min="1" max="${cap}" inputmode="numeric" placeholder="—" value="${trainee.goals?.[stat] ?? ""}">
+        <span id="left-${stat}"></span>`,
+        )
+        .join("")}
+    </div>
+    <p id="goal-budget" role="status"></p>
+    <div class="form-actions">
+      <button type="button" class="plain" id="clear-goals">Clear goals</button>
+      <button type="submit" class="primary">Save goals</button>
+    </div>
+  </form>`,
+  );
+  const form = byId<HTMLFormElement>("goal-form");
+  const budget = byId("goal-budget");
+  const inputs = stats.map((stat) => ({
+    stat,
+    input: byId<HTMLInputElement>(`goal-${stat}`),
+  }));
+  const review = () => {
+    const goals: NonNullable<Trainee["goals"]> = {};
+    for (const { stat, input } of inputs) {
+      const target = input.valueAsNumber;
+      if (input.validity.valid && target) goals[stat] = target;
+      const left = byId(`left-${stat}`);
+      left.textContent = goals[stat]
+        ? Math.max(0, target - trainee.evs[stat]).toLocaleString("en-US")
+        : "—";
+    }
+    const { total, remaining, shortfall } = goalProgress(
+      { ...trainee, goals },
+      generation,
+    );
+    budget.classList.toggle("warning", shortfall > 0);
+    budget.textContent = shortfall
+      ? `Reduce goals by ${shortfall} EV${shortfall === 1 ? "" : "s"} to fit the ${limit} EV limit with current totals.`
+      : limit
+        ? `${totalStats(trainee, generation) + remaining} / ${limit} EVs including current totals · ${cap} per stat`
+        : `${cap.toLocaleString("en-US")} stat experience per stat`;
+    return { goals, total, shortfall };
+  };
+  review();
+  form.addEventListener("input", review);
+  byId("clear-goals").addEventListener("click", () => {
+    for (const { input } of inputs) input.value = "";
+    review();
+  });
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const { goals, total, shortfall } = review();
+    if (shortfall) {
+      inputs
+        .find(({ stat, input }) => input.valueAsNumber > trainee.evs[stat])
+        ?.input.focus();
+      return;
+    }
+    if (total) trainee.goals = goals;
+    else delete trainee.goals;
+    closeDialog();
+    updateTeam(app);
+    app.status(total ? "Training goals saved" : "Training goals cleared");
+  });
 };
 
 interface TraineeForm {

@@ -11,6 +11,7 @@ import {
   statCap,
   statKeys,
   statsForGeneration,
+  totalCap,
   type Trainee,
 } from "./types.ts";
 
@@ -39,7 +40,27 @@ const cleanTrainee = (
   const evs = emptyEvs();
   for (const stat of statsForGeneration(generation))
     evs[stat] = boundedNumber(sourceEvs[stat], statCap(generation));
+  const goals: NonNullable<Trainee["goals"]> = {};
+  let planned = 0;
+  if (isRecord(value.goals)) {
+    for (const stat of statsForGeneration(generation)) {
+      const target = value.goals[stat];
+      if (
+        typeof target === "number" &&
+        Number.isInteger(target) &&
+        target > 0 &&
+        target <= statCap(generation)
+      ) {
+        goals[stat] = target;
+        planned += target;
+      }
+    }
+  }
+  // Keep valid goals even if later battles used up the remaining EV budget.
   return {
+    ...(planned > 0 && planned <= (totalCap(generation) ?? Infinity)
+      ? { goals }
+      : {}),
     id:
       typeof value.id === "string" && /^[\w-]{1,80}$/.test(value.id)
         ? value.id

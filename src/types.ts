@@ -47,6 +47,7 @@ export interface Trainee {
   readonly id: string;
   name: string;
   speciesId?: string;
+  goals?: Partial<Record<StatKey, number>>;
   evs: Record<StatKey, number>;
 }
 export type YieldFilters = Record<StatKey, string>;

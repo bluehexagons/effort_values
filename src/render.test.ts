@@ -3,6 +3,7 @@ import {
   renderBattlePreview,
   renderBrowser,
   renderDetails,
+  renderGoalPlan,
   renderResult,
   renderTracker,
   traineeSprite,
@@ -128,6 +129,58 @@ describe("Pokédex details", () => {
 });
 
 describe("battle preview", () => {
+  it("suggests a batch without hiding overshoot or an impossible remaining spread", () => {
+    const target = {
+      id: "one",
+      name: "One",
+      evs: { ...emptyEvs(), speed: 245 },
+      goals: { speed: 252, attack: 252, hp: 6 },
+    };
+    expect(renderGoalPlan(pikachu, 4, target)).toContain("Use 4 battles");
+    const preview = renderBattlePreview(pikachu, 4, target, 4);
+    expect(preview.html).toContain("1 over goal");
+    expect(preview.html).toContain("exceed the EV limit by 1");
+    expect(preview.canLog).toBe(true);
+    expect(renderBattlePreview(pikachu, 9, target, 4).html).toContain(
+      "Goal met",
+    );
+    expect(renderBattlePreview(pikachu, 9, target, 3).html).toContain("1 left");
+  });
+
+  it("groups equivalent long batches and omits goals the opponent cannot train", () => {
+    const target = {
+      id: "one",
+      name: "One",
+      evs: emptyEvs(),
+      goals: { speed: 65535, attack: 65535, hp: 100 },
+    };
+    const source = {
+      ...pikachu,
+      evs: { ...emptyEvs(), speed: 45, attack: 49 },
+    };
+    const plan = renderGoalPlan(source, 2, target);
+    expect(plan.match(/Use 999 battles/g)).toHaveLength(1);
+    expect(plan).toContain("1,457 battles");
+    expect(plan).toContain("1,338 battles");
+    expect(plan).not.toContain("HP");
+  });
+
+  it("does not suggest a mixed yield that cannot reach the target", () => {
+    const target = {
+      id: "one",
+      name: "One",
+      evs: { ...emptyEvs(), hp: 252, attack: 252, defense: 5 },
+      goals: { specialAttack: 1 },
+    };
+    const mixed = {
+      ...pikachu,
+      evs: { ...emptyEvs(), speed: 1, specialAttack: 1 },
+    };
+    const plan = renderGoalPlan(mixed, 9, target);
+    expect(plan).toContain("Blocked by EV cap");
+    expect(plan).not.toContain("data-count");
+  });
+
   it("explains why a batch would award no points", () => {
     const target = {
       id: "one",
@@ -163,6 +216,22 @@ describe("active trainee", () => {
         pikachu,
       ]),
     ).toBe(pikachu);
+  });
+
+  it("shows reached goals and warns when other EVs leave too little room", () => {
+    const target = {
+      id: "one",
+      name: "One",
+      evs: { ...emptyEvs(), hp: 252, defense: 7 },
+      goals: { hp: 252, attack: 252 },
+    };
+    const html = renderTracker(target, 9, "");
+    expect(html).toContain("1 of 2 goals met");
+    expect(html).toContain("1 EV over budget");
+    expect(html).toContain("goal-value reached");
+    expect(renderTracker({ ...target, goals: {} }, 9, "")).not.toContain(
+      "goal-summary",
+    );
   });
 
   it("escapes nicknames and displays progress using the generation's stat model", () => {

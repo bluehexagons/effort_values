@@ -17,7 +17,15 @@ The lists contain species and forms from a generation, not game-specific encount
 3. Scroll inside the Pokédex to browse all results. Select a row to open its details. Swipe across the picture, use the arrow buttons or press the left and right arrow keys to browse in the current search and sort order. Closing the details returns you to the last Pokémon you viewed.
 4. Use **+** on a result to record one battle for the active trainee. Open its details for multiple battles or to add it as a trainee. The batch preview shows the points the trainee can gain within their current training limits. Star common opponents and use **Saved** to filter the list.
 5. Check progress in the tracker. On phones, **Stats** expands the breakdown. **Undo** reverses one entry, including a whole batch. Each trainee keeps up to 50 undo steps in the current session. Reloading the page, resetting totals or manually changing them clears the corresponding undo history.
-6. **Share setup** copies a snapshot of the current generation, including nicknames, totals, saved Pokémon and search settings. Opening a link asks before replacing local progress for that generation. Undo history stays private.
+6. **Share setup** copies a snapshot of the current generation, including nicknames, totals, goals, saved Pokémon and search settings. Opening a link asks before replacing local progress for that generation. Undo history stays private.
+
+### Planning training goals
+
+Select **Goals** under the tracker stats (on phones, expand **Stats** first). Enter the totals you want to reach and leave other stats blank. The planner counts points you already have toward the 510 EV limit. Generations I and II use separate stat experience limits.
+
+The tracker marks each goal on its stat bar. Open an opponent in the Pokédex to see how many battles you need. For example, if you have 245 Speed EVs and want 252, an opponent worth 2 Speed EVs takes four battles. Select **Use 4 battles** to preview the actual gains before logging. The preview accounts for caps, shows any overshoot and warns if the batch would leave too few EVs for other goals. For long stat experience plans you can log up to 999 battles at a time.
+
+Goals are optional and never limit recorded gains. Undo and Reset change progress while keeping the plan. **Clear goals** followed by **Save goals** removes targets without changing totals or undo history.
 
 ### Managing a team
 

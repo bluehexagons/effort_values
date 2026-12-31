@@ -744,6 +744,17 @@ kbd {
   gap: 12px;
   font-weight: 750;
 }
+@supports (grid-template-columns: subgrid) {
+  .stat-list {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .stat-row {
+    display: grid;
+    grid-template-columns: subgrid;
+    grid-column: 1 / -1;
+  }
+}
 .stat-row .stat {
   width: 96px;
   gap: 10px;
@@ -758,12 +769,55 @@ kbd {
   min-width: 29px;
   text-align: right;
 }
+.goal-summary,
+.goal-plan {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 800;
+}
+.goal-summary {
+  grid-column: 1 / -1;
+  padding: 2px 0 7px;
+}
+.goal-summary > :first-child {
+  color: var(--blue);
+}
+.stat-row .track {
+  position: relative;
+}
+.stat-row .track i {
+  position: absolute;
+  height: 100%;
+  width: 3px;
+  margin-left: -2px;
+  background: var(--ink);
+  box-shadow: 0 0 0 1px white;
+}
+.goal-value {
+  color: var(--muted);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.goal-value.reached {
+  color: var(--label);
+}
+.goal-value .icon {
+  height: 15px;
+  width: 15px;
+  stroke-width: 3;
+  margin-left: 2px;
+}
 .tracker-actions {
   padding: 6px 0;
   border-top: 1px solid var(--line);
   background: #fafbfe;
 }
 .tracker-actions button {
+  position: relative;
   flex: 1;
   min-height: 44px;
   font-size: 14px;
@@ -772,14 +826,13 @@ kbd {
   width: 18px;
   height: 18px;
 }
-.tracker-actions::after {
+.tracker-actions button + button::before {
+  position: absolute;
+  left: 0;
   content: "";
   width: 1px;
   height: 20px;
   background: var(--border);
-}
-.tracker-actions button:last-child {
-  order: 1;
 }
 .last-battle {
   font-size: 14px;
@@ -938,6 +991,40 @@ dialog button.primary {
   width: 18px;
   height: 18px;
   margin: 0 4px 0 0;
+}
+#goal-form p {
+  overflow-wrap: anywhere;
+}
+.goal-grid {
+  display: grid;
+  grid-template-columns: 1fr auto 92px 3.6em;
+  align-items: center;
+  gap: 8px 16px;
+  text-align: right;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.goal-grid > :nth-child(-n + 4) {
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 800;
+}
+.goal-grid > :first-child {
+  text-align: left;
+}
+.goal-grid > :nth-child(3) {
+  text-align: center;
+}
+.goal-grid input {
+  text-align: center;
+  min-width: 0;
+  appearance: textfield;
+}
+.goal-grid input::-webkit-inner-spin-button {
+  appearance: none;
+}
+#goal-budget {
+  font-size: 14px;
 }
 #added-trainee {
   overflow-wrap: anywhere;
@@ -1253,6 +1340,32 @@ dialog:has(#dex-browser) {
 }
 .details .sprite-note {
   color: var(--muted);
+}
+#battle-goals:not(:empty) {
+  margin: -6px 0 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.goal-plan .stat {
+  display: inline-flex;
+  color: var(--ink);
+}
+.goal-plan .text-action {
+  flex: none;
+  font-size: inherit;
+}
+.goal-plan > div {
+  display: grid;
+  gap: 6px;
+}
+.goal-plan + .goal-plan {
+  margin-top: 4px;
+}
+.goal-plan .warning {
+  text-align: right;
+}
+#battle-preview strong.warning {
+  color: #bb2f48;
 }
 #battle-form {
   grid-template-columns: 100px minmax(0, 1fr);
@@ -1767,6 +1880,34 @@ dialog:has(#dex-browser) {
     overflow: hidden;
     text-overflow: ellipsis;
   }
+  #dialog-body:has(#goal-form) .dialog-header {
+    margin-bottom: 10px;
+  }
+  #goal-form {
+    gap: 10px;
+  }
+  #goal-form p {
+    font-size: 14px;
+  }
+  #goal-form .form-actions {
+    padding-top: 10px;
+  }
+  .goal-grid {
+    grid-template-columns: minmax(0, 1fr) auto 70px 3.6em;
+    row-gap: 5px;
+    column-gap: 8px;
+    font-size: 13px;
+  }
+  .goal-grid .stat {
+    font-size: 13px;
+    gap: 4px;
+  }
+  .goal-grid .icon {
+    width: 15px;
+  }
+  .goal-grid input[type="number"] {
+    padding: 0 2px;
+  }
   .fields {
     gap: 10px;
   }
@@ -1781,6 +1922,23 @@ dialog:has(#dex-browser) {
   }
 }
 @media (max-width: 380px) {
+  .goal-plan .stat {
+    gap: 4px;
+  }
+  .goal-plan,
+  .goal-summary {
+    font-size: 13px;
+  }
+  .goal-grid {
+    column-gap: 5px;
+  }
+  .stat-row {
+    gap: 6px;
+  }
+  .stat-row .stat {
+    gap: 6px;
+    width: 86px;
+  }
   #dialog-title:has(#detail-position) {
     font-size: 20px;
     gap: 6px;

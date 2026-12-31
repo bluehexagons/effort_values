@@ -2,8 +2,19 @@ import type { App } from "./app.ts";
 import { showDetails } from "./details.ts";
 import { byId, closeDialog } from "./dom.ts";
 import { focusResult } from "./result-list.ts";
-import { chooseTrainee, editTrainee, updateTeam } from "./trainees.ts";
-import { emptyEvs, MAX_QUICK_REFERENCE, type Pokemon } from "./types.ts";
+import {
+  chooseTrainee,
+  editGoals,
+  editTrainee,
+  updateTeam,
+} from "./trainees.ts";
+import {
+  emptyEvs,
+  MAX_QUICK_REFERENCE,
+  statLabels,
+  statsForGeneration,
+  type Pokemon,
+} from "./types.ts";
 import { renderResults, revealActiveTrainee, updateSaved } from "./view.ts";
 
 export const bindWorkspace = (app: App): void => {
@@ -70,6 +81,9 @@ export const bindWorkspace = (app: App): void => {
       return;
     }
     closeDialog();
+    const pending = statsForGeneration(app.state.generation).filter(
+      (stat) => (trainee.goals?.[stat] ?? 0) > trainee.evs[stat],
+    );
     const gained = app.history.record(
       trainee,
       entry,
@@ -87,7 +101,19 @@ export const bindWorkspace = (app: App): void => {
         : gained === 1
           ? "EV"
           : "EVs";
-    app.status(`${trainee.name || "Trainee"} gained ${gained} ${unit}`, true);
+    const met = pending.filter(
+      (stat) => trainee.evs[stat] >= (trainee.goals?.[stat] ?? 0),
+    );
+    const milestone =
+      met.length === 1
+        ? ` · ${statLabels[met[0]!]} goal met`
+        : met.length
+          ? ` · ${met.length} goals met`
+          : "";
+    app.status(
+      `${trainee.name || "Trainee"} gained ${gained.toLocaleString("en-US")} ${unit}${milestone}`,
+      true,
+    );
   };
 
   document.addEventListener("click", (event) => {
@@ -106,6 +132,7 @@ export const bindWorkspace = (app: App): void => {
     if (entry && action === "details") showDetails(app, entry, addBattle);
     if (entry && action === "yield") addBattle(entry);
     if (action === "add-trainee") editTrainee(app);
+    if (action === "goals" && trainee) editGoals(app, trainee);
     if (action === "edit-trainee" && trainee) editTrainee(app, { trainee });
     if (action === "team" || action === "manage-team") {
       chooseTrainee(app);

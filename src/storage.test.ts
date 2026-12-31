@@ -54,6 +54,36 @@ describe("saved-state validation", () => {
     expect(state.trainees[0]?.evs.speed).toBe(0);
   });
 
+  it("keeps only valid goals for this generation and drops impossible spreads", () => {
+    const { trainees } = sanitizeState({
+      ...defaultState(9),
+      trainees: [
+        {
+          goals: {
+            hp: 252,
+            attack: 0,
+            defense: 253,
+            special: 10,
+            speed: 1.5,
+            specialDefense: "80",
+          },
+        },
+        { goals: { hp: 252, speed: 252, specialAttack: 7 } },
+        { evs: { attack: 100 }, goals: { hp: 252, speed: 252 } },
+      ],
+    });
+    expect(trainees.map((t) => t.goals)).toEqual([
+      { hp: 252 },
+      undefined,
+      { hp: 252, speed: 252 },
+    ]);
+    const old = sanitizeState({
+      ...defaultState(1),
+      trainees: [{ goals: { special: 65535, hp: 65535, specialAttack: 10 } }],
+    });
+    expect(old.trainees[0]?.goals).toEqual({ special: 65535, hp: 65535 });
+  });
+
   it("deduplicates references and trainee identifiers", () => {
     const state = sanitizeState({
       version: 5,
@@ -131,10 +161,12 @@ describe("generation profiles", () => {
 
   it("round trips a custom team order and active member through a share link", () => {
     const linked = defaultState(9);
+    linked.trainees[0]!.goals = { speed: 252 };
     linked.trainees.unshift({
       ...linked.trainees[0]!,
       id: "sibling",
       name: "Twin",
+      goals: { defense: 100 },
     });
     stubStorage();
     vi.stubGlobal("window", {

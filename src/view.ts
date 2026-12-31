@@ -72,7 +72,7 @@ export const renderTraining = (app: App): void => {
     trainee,
     app.state.generation,
     last
-      ? `${last.source}${last.count > 1 ? ` × ${last.count}` : ""} (+${last.gained})`
+      ? `${last.source}${last.count > 1 ? ` × ${last.count}` : ""} (+${last.gained.toLocaleString("en-US")})`
       : "",
     renderTeamStrip(app.state, app.pokemon),
   );

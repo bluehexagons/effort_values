@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   BattleHistory,
+  battlesToGoal,
+  goalProgress,
   calculateBattleBatch,
   recordBattleYield,
 } from "./training.ts";
@@ -93,5 +95,61 @@ describe("battle history", () => {
     for (let i = 0; i < 51; i++) history.record(target, one, 4);
     for (let i = 0; i < 51; i++) history.undo(target);
     expect(target.evs.speed).toBe(1);
+  });
+});
+
+describe("training goals", () => {
+  it("counts earlier gains and untargeted stats toward the total budget", () => {
+    const target = trainee();
+    target.goals = { speed: 252, attack: 250, hp: 4 };
+    Object.assign(target.evs, { speed: 245, attack: 252, defense: 3 });
+    expect(goalProgress(target, 9)).toEqual({
+      total: 3,
+      reached: 1,
+      remaining: 11,
+      shortfall: 1,
+    });
+    expect(battlesToGoal(target, source({ speed: 2 }), 9, "speed")).toBe(4);
+    expect(
+      battlesToGoal(target, source({ attack: 1 }), 9, "attack"),
+    ).toBeNull();
+    expect(battlesToGoal(target, source({ hp: 2 }), 9, "speed")).toBeNull();
+  });
+
+  it("respects stat order with only one EV left and never changes the trainee", () => {
+    const target = trainee();
+    Object.assign(target.evs, { hp: 252, attack: 252, defense: 5 });
+    target.goals = { specialAttack: 1 };
+    const mixed = source({ speed: 1, specialAttack: 1 });
+    expect(battlesToGoal(target, mixed, 9, "specialAttack")).toBeNull();
+    expect(
+      battlesToGoal(target, source({ specialAttack: 1 }), 9, "specialAttack"),
+    ).toBe(1);
+    expect(target.evs.specialAttack).toBe(0);
+    expect(target.evs.speed).toBe(0);
+  });
+
+  it("plans beyond one batch of stat experience and keeps goals after undo", () => {
+    const target = trainee();
+    target.goals = { special: 65535 };
+    const history = new BattleHistory();
+    const opponent = source({ special: 65 });
+    expect(battlesToGoal(target, opponent, 2, "special")).toBe(1009);
+    history.record(target, opponent, 2, 999);
+    expect(battlesToGoal(target, opponent, 2, "special")).toBe(10);
+    history.record(target, opponent, 2, 10);
+    expect(goalProgress(target, 2)).toEqual({
+      total: 1,
+      reached: 1,
+      remaining: 0,
+      shortfall: 0,
+    });
+    history.undo(target);
+    expect(goalProgress(target, 2)).toEqual({
+      total: 1,
+      reached: 0,
+      remaining: 600,
+      shortfall: 0,
+    });
   });
 });
