@@ -21,7 +21,9 @@ The lists contain species and forms from a generation, not game-specific encount
 
 ### Managing a team
 
-Each generation holds up to 50 trainees. When you have more than one, tap a sprite in the tracker to switch who receives battles. With a sprite focused, use the left and right arrow keys to switch, or Home and End to jump to the first and last members.
+Each generation holds up to 50 trainees. Use **Add & continue** to save one member and start the next with blank fields. When you have more than one, tap a sprite in the tracker to switch who receives battles. With a sprite focused, use the left and right arrow keys to switch, or Home and End to jump to the first and last members.
+
+In Pokédex details, choose a different **Trainee** to preview their gains for the same opponent and battle count. Logging the battles makes that member active. Closing the preview without logging keeps your previous selection.
 
 Select **Team** or the active trainee’s name to compare stats, search by nickname, species or Pokédex number, or edit any member. Clear the search to move members up and down. Reordering and editing other members keep the active trainee selected. Removing the active trainee selects the next member, or the previous one at the end of the list. The team order and selection are saved with the generation and included in shared links.
 

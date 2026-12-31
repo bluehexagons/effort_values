@@ -50,6 +50,7 @@ export const editTrainee = (
     title,
     `<form id="trainee-form">
     ${backToTeam ? `<button class="plain text-action" type="button" id="back-team">${icon("left")}Back to team</button>` : ""}
+    <p id="added-trainee" role="status"></p>
     ${pending ? `<p>Your new trainee will receive the yield from ${escapeHtml(pending.entry.name)} × ${pending.count}.</p>` : ""}
     <label>Pokémon<input type="search" id="species" placeholder="Search name or number" autocomplete="off" maxlength="80" value="${escapeHtml(selected?.name ?? "")}" autofocus></label>
     <div id="choices"></div>
@@ -65,6 +66,7 @@ export const editTrainee = (
     <div class="form-actions">
       ${trainee ? `<button type="button" id="remove-trainee" class="plain danger">${icon("trash")}Remove</button>` : ""}
       <button class="primary" type="submit">${trainee ? "Save changes" : "Add trainee"}</button>
+      ${!trainee && !pending && state.trainees.length < MAX_TRAINEES - 1 ? '<button class="outline text-action" type="submit" id="add-another">Add &amp; continue</button>' : ""}
     </div>
   </form>`,
   );
@@ -137,6 +139,18 @@ export const editTrainee = (
     } else {
       state.trainees.push(next);
       state.selectedTraineeId = next.id;
+    }
+    if (event.submitter?.id === "add-another") {
+      updateTeam(app);
+      form.reset();
+      input.value = "";
+      choices.replaceChildren();
+      byId("added-trainee").textContent =
+        `${next.name} added. ${state.trainees.length} on your team.`;
+      if (state.trainees.length >= MAX_TRAINEES - 1) event.submitter.remove();
+      input.focus();
+      byId("dialog").scrollTop = 0;
+      return;
     }
     if (!backToTeam) closeDialog();
     updateTeam(app);

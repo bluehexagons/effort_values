@@ -92,6 +92,24 @@ describe("Pokédex details", () => {
     expect(renderBrowser(false)).not.toContain("aria-keyshortcuts");
   });
 
+  it("offers the team in order with the active member selected for battles", () => {
+    const one = { id: "first", name: "Pikachu", evs: emptyEvs() };
+    const two = {
+      id: "second",
+      name: "Zap <2>",
+      speciesId: pikachu.id,
+      evs: emptyEvs(),
+    };
+    const html = renderBrowser(false, two, [one, two], [pikachu]);
+    expect(html).toContain('<option value="first">1. Pikachu</option>');
+    expect(html).toContain(
+      '<option value="second" selected>2. Zap &lt;2&gt; (Pikachu)</option>',
+    );
+    expect(renderBrowser(false, one, [one])).not.toContain("battle-trainee");
+    expect(renderBrowser(false, one, [one])).toContain("Add to Pikachu");
+    expect(renderBrowser(false)).toContain("Choose trainee");
+  });
+
   it("shows the current yield model and marks results outside the filters", () => {
     const modern = renderDetails(pikachu, 9);
     expect(modern).toContain("2 EVs per battle");

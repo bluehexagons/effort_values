@@ -79,6 +79,13 @@ export const traineeSprite = (
       : entry.name.toLowerCase() === trainee.name.toLowerCase(),
   );
 
+export const teamLabel = (
+  trainee: Trainee,
+  index: number,
+  species?: Pokemon,
+): string =>
+  `${index + 1}. ${traineeName(trainee)}${species && species.name !== trainee.name ? ` (${escapeHtml(species.name)})` : ""}`;
+
 export const renderTracker = (
   trainee: Trainee | undefined,
   generation: Generation,
@@ -185,7 +192,12 @@ export const renderBattlePreview = (
   };
 };
 
-export const renderBrowser = (multiple: boolean, trainee?: Trainee): string =>
+export const renderBrowser = (
+  multiple: boolean,
+  trainee?: Trainee,
+  team: readonly Trainee[] = [],
+  pokemon: readonly Pokemon[] = [],
+): string =>
   `<div id="dex-browser">
     <div id="detail-art">
       <div class="scene" aria-hidden="true"></div>
@@ -200,7 +212,17 @@ export const renderBrowser = (multiple: boolean, trainee?: Trainee): string =>
   </div>
   <form id="battle-form">
     <label>Battles<input aria-label="Number of battles" id="battle-count" type="number" inputmode="numeric" min="1" max="${MAX_BATTLES}" required value="1"></label>
-    <button id="log-battle" class="primary" type="submit" aria-describedby="battle-preview">${icon("plus")}${trainee ? `Add to ${traineeName(trainee)}` : "Choose trainee"}</button>
+    ${
+      team.length > 1
+        ? `<label>Trainee<select id="battle-trainee">${team
+            .map(
+              (member, index) =>
+                `<option value="${escapeHtml(member.id)}"${member.id === trainee?.id ? " selected" : ""}>${teamLabel(member, index, traineeSprite(member, pokemon))}</option>`,
+            )
+            .join("")}</select></label>`
+        : ""
+    }
+    <button id="log-battle" class="primary" type="submit" aria-describedby="battle-preview">${icon("plus")}${team.length > 1 ? "Log battles" : trainee ? `Add to ${traineeName(trainee)}` : "Choose trainee"}</button>
   </form>
   <div id="battle-preview" role="status" aria-atomic="true"></div>
   <button id="train-this" class="plain text-action"></button>`;

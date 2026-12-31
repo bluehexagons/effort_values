@@ -885,7 +885,8 @@ dialog label {
   font-size: 15px;
   font-weight: 800;
 }
-dialog input:not([type="checkbox"]) {
+dialog input:not([type="checkbox"]),
+#battle-trainee {
   height: 44px;
   width: 100%;
   background: #f9fbff;
@@ -938,6 +939,16 @@ dialog button.primary {
   height: 18px;
   margin: 0 4px 0 0;
 }
+#added-trainee {
+  overflow-wrap: anywhere;
+  color: var(--blue);
+}
+.form-actions:has(#add-another) button {
+  flex: 1;
+  min-height: 46px;
+  padding-inline: 4px;
+}
+#added-trainee:empty,
 #form-error:empty,
 #choices:empty {
   display: none;
@@ -1247,6 +1258,13 @@ dialog:has(#dex-browser) {
   grid-template-columns: 100px minmax(0, 1fr);
   align-items: end;
   gap: 12px;
+}
+#battle-form:has(#battle-trainee) #log-battle {
+  grid-column: 1 / -1;
+}
+#battle-trainee {
+  min-width: 0;
+  text-overflow: ellipsis;
 }
 #log-battle[aria-disabled="true"] {
   background: var(--blue);

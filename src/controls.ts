@@ -77,7 +77,7 @@ const showHelp = (app: App): void => {
     <p><b>Manage your team.</b> Open Team to compare stats, search by nickname, species or number, and edit any trainee. Clear the search to reorder the team with the arrows.</p>
     <p><b>Find an opponent.</b> Search by name or number, tap a stat for positive yields, or star Pokémon you battle often.</p>
     <p><b>Browse the Pokédex.</b> Scroll through the results or open a Pokémon and swipe across the picture. The arrows and left/right keys follow your current sort and filters.</p>
-    <p><b>Record a battle.</b> Use Add once per win. Select a Pokémon’s name to add several battles. Undo reverses the last entry for that trainee during this session.</p>
+    <p><b>Record a battle.</b> Use Add once per win. Select a Pokémon’s name to choose the trainee and number of battles. Undo reverses the last entry for that trainee during this session.</p>
     <h3>Generation ${app.state.generation}</h3>
     <p>${generationNote(app.state.generation)}</p>
     <button class="plain danger" id="reset-state">Clear all local data</button>

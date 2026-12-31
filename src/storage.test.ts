@@ -129,6 +129,20 @@ describe("generation profiles", () => {
     expect(loadState()).toEqual({ state: local, fromLink: false });
   });
 
+  it("round trips a custom team order and active member through a share link", () => {
+    const linked = defaultState(9);
+    linked.trainees.unshift({
+      ...linked.trainees[0]!,
+      id: "sibling",
+      name: "Twin",
+    });
+    stubStorage();
+    vi.stubGlobal("window", {
+      location: { hash: `#state=${encodeState(linked)}` },
+    });
+    expect(loadState()).toEqual({ state: linked, fromLink: true });
+  });
+
   it("loads a current share link", () => {
     const linked = { ...defaultState(2), query: "Eevee" };
     stubStorage();

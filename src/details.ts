@@ -15,11 +15,11 @@ export const showDetails = (
   let index = items.indexOf(entry);
   if (index < 0) return;
   const multiple = items.length > 1;
-  const trainee = app.selectedTrainee();
-  const { generation } = app.state;
+  let trainee = app.selectedTrainee();
+  const { generation, trainees } = app.state;
   openDialog(
     'Battle Pokédex <span id="detail-position"></span>',
-    renderBrowser(multiple, trainee),
+    renderBrowser(multiple, trainee, trainees, app.pokemon),
   );
   const dialog = byId<HTMLDialogElement>("dialog");
   const browser = byId("dex-browser");
@@ -88,7 +88,8 @@ export const showDetails = (
       event.altKey ||
       event.ctrlKey ||
       event.metaKey ||
-      event.target instanceof HTMLInputElement
+      event.target instanceof HTMLInputElement ||
+      event.target instanceof HTMLSelectElement
     )
       return;
     if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
@@ -129,10 +130,17 @@ export const showDetails = (
   train.addEventListener("click", () =>
     editTrainee(app, { species: items[index]! }),
   );
+  const recipient = dialog.querySelector<HTMLSelectElement>("#battle-trainee");
+  recipient?.addEventListener("change", () => {
+    trainee = trainees.find((member) => member.id === recipient.value);
+    updatePreview();
+  });
   count.addEventListener("input", updatePreview);
   byId("battle-form").addEventListener("submit", (event) => {
     event.preventDefault();
-    if (submit.getAttribute("aria-disabled") !== "true")
-      addBattle(items[index]!, count.valueAsNumber);
+    if (submit.getAttribute("aria-disabled") === "true") return;
+    // Browsing another member's gains should not switch the tracker on cancel.
+    if (trainee) app.state.selectedTraineeId = trainee.id;
+    addBattle(items[index]!, count.valueAsNumber);
   });
 };

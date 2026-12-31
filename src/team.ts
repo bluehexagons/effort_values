@@ -1,5 +1,11 @@
 import { icon } from "./icons.ts";
-import { escapeHtml, sprite, traineeName, traineeSprite } from "./render.ts";
+import {
+  escapeHtml,
+  sprite,
+  teamLabel,
+  traineeName,
+  traineeSprite,
+} from "./render.ts";
 import { matchesName } from "./search.ts";
 import { totalStats } from "./training.ts";
 import {
@@ -44,9 +50,8 @@ export const renderTeamStrip = (
       ${trainees
         .map((trainee, index) => {
           const species = traineeSprite(trainee, pokemon);
-          const name = traineeName(trainee);
           const active = trainee.id === selectedTraineeId;
-          const label = `${index + 1}. ${name}${species && species.name !== trainee.name ? ` (${escapeHtml(species.name)})` : ""}`;
+          const label = teamLabel(trainee, index, species);
           return `<button class="plain" data-action="switch" data-trainee="${escapeHtml(trainee.id)}" aria-pressed="${active}" tabindex="${active ? 0 : -1}" title="${label}" aria-label="${label}">${sprite(species)}</button>`;
         })
         .join("")}

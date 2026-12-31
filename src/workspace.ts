@@ -107,7 +107,31 @@ export const bindWorkspace = (app: App): void => {
     if (entry && action === "yield") addBattle(entry);
     if (action === "add-trainee") editTrainee(app);
     if (action === "edit-trainee" && trainee) editTrainee(app, { trainee });
-    if (action === "team" || action === "manage-team") chooseTrainee(app);
+    if (action === "team" || action === "manage-team") {
+      chooseTrainee(app);
+      const dialog = byId<HTMLDialogElement>("dialog");
+      // Team edits can replace the button that opened the dialog.
+      dialog.addEventListener(
+        "close",
+        () => {
+          if (
+            dialog.open ||
+            (document.activeElement !== document.body &&
+              !dialog.contains(document.activeElement))
+          )
+            return;
+          const opener =
+            tracker.querySelector<HTMLButtonElement>(
+              `[data-action="${action}"]`,
+            ) ??
+            tracker.querySelector<HTMLButtonElement>(
+              ".trainee-name, [data-action=add-trainee]",
+            );
+          opener?.focus({ preventScroll: true });
+        },
+        { once: true },
+      );
+    }
     if (
       action === "switch" &&
       button.dataset.trainee &&
