@@ -4,10 +4,34 @@ import { byId, closeDialog } from "./dom.ts";
 import { focusResult } from "./result-list.ts";
 import { chooseTrainee, editTrainee, updateTeam } from "./trainees.ts";
 import { emptyEvs, MAX_QUICK_REFERENCE, type Pokemon } from "./types.ts";
-import { renderResults, updateSaved } from "./view.ts";
+import { renderResults, revealActiveTrainee, updateSaved } from "./view.ts";
 
 export const bindWorkspace = (app: App): void => {
   const tracker = byId("evtracker");
+  window.addEventListener("resize", () => revealActiveTrainee());
+  tracker.addEventListener("keydown", (event) => {
+    const target = event.target;
+    if (
+      !(target instanceof HTMLButtonElement) ||
+      target.dataset.action !== "switch" ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey
+    )
+      return;
+    const buttons = tracker.querySelectorAll<HTMLButtonElement>(
+      '[data-action="switch"]',
+    );
+    const index = Array.from(buttons).indexOf(target);
+    let next: number;
+    if (event.key === "Home") next = 0;
+    else if (event.key === "End") next = buttons.length - 1;
+    else if (event.key === "ArrowLeft") next = index - 1;
+    else if (event.key === "ArrowRight") next = index + 1;
+    else return;
+    event.preventDefault();
+    buttons[next]?.click();
+  });
   const toggleSaved = (entry: Pokemon, button: HTMLElement): void => {
     const saved = app.state.quickReference;
     const index = saved.indexOf(entry.id);
@@ -83,7 +107,15 @@ export const bindWorkspace = (app: App): void => {
     if (entry && action === "yield") addBattle(entry);
     if (action === "add-trainee") editTrainee(app);
     if (action === "edit-trainee" && trainee) editTrainee(app, { trainee });
-    if (action === "team") chooseTrainee(app);
+    if (action === "team" || action === "manage-team") chooseTrainee(app);
+    if (
+      action === "switch" &&
+      button.dataset.trainee &&
+      button.dataset.trainee !== trainee?.id
+    ) {
+      app.state.selectedTraineeId = button.dataset.trainee;
+      updateTeam(app);
+    }
     if (action === "expand") {
       const expanded = tracker.classList.toggle("expanded");
       button.setAttribute("aria-expanded", String(expanded));

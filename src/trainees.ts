@@ -1,15 +1,9 @@
 import type { App } from "./app.ts";
 import { byId, closeDialog, openDialog } from "./dom.ts";
 import { icon } from "./icons.ts";
-import {
-  escapeHtml,
-  identity,
-  sprite,
-  statLabel,
-  traineeName,
-  traineeSprite,
-} from "./render.ts";
+import { escapeHtml, identity, statLabel, traineeSprite } from "./render.ts";
 import { matchesName } from "./search.ts";
+import { moveTrainee, removeTrainee, renderTeamRows } from "./team.ts";
 import { totalStats } from "./training.ts";
 import {
   emptyEvs,
@@ -31,12 +25,13 @@ export const updateTeam = (app: App): void => {
 interface TraineeForm {
   trainee?: Trainee;
   species?: Pokemon;
+  backToTeam?: () => void;
   pending?: { entry: Pokemon; count: number; apply: () => void };
 }
 
 export const editTrainee = (
   app: App,
-  { trainee, species, pending }: TraineeForm = {},
+  { trainee, species, pending, backToTeam }: TraineeForm = {},
 ): void => {
   const state = app.state;
   if (!trainee && state.trainees.length >= MAX_TRAINEES) {
@@ -54,6 +49,7 @@ export const editTrainee = (
   openDialog(
     title,
     `<form id="trainee-form">
+    ${backToTeam ? `<button class="plain text-action" type="button" id="back-team">${icon("left")}Back to team</button>` : ""}
     ${pending ? `<p>Your new trainee will receive the yield from ${escapeHtml(pending.entry.name)} × ${pending.count}.</p>` : ""}
     <label>Pokémon<input type="search" id="species" placeholder="Search name or number" autocomplete="off" maxlength="80" value="${escapeHtml(selected?.name ?? "")}" autofocus></label>
     <div id="choices"></div>
@@ -72,6 +68,7 @@ export const editTrainee = (
     </div>
   </form>`,
   );
+  if (backToTeam) byId("back-team").addEventListener("click", backToTeam);
   const input = byId<HTMLInputElement>("species");
   const nicknameInput = byId<HTMLInputElement>("nickname");
   const choices = byId("choices");
@@ -137,10 +134,13 @@ export const editTrainee = (
         app.history.clear(trainee);
       delete trainee.speciesId;
       Object.assign(trainee, next);
-    } else state.trainees.push(next);
-    state.selectedTraineeId = next.id;
-    closeDialog();
+    } else {
+      state.trainees.push(next);
+      state.selectedTraineeId = next.id;
+    }
+    if (!backToTeam) closeDialog();
     updateTeam(app);
+    backToTeam?.();
     pending?.apply();
   });
 
@@ -152,38 +152,78 @@ export const editTrainee = (
         )
       )
         return;
-      state.trainees = state.trainees.filter((entry) => entry !== trainee);
-      state.selectedTraineeId = state.trainees[0]?.id ?? null;
-      closeDialog();
+      removeTrainee(state, trainee);
+      const returnToTeam = state.trainees.length && backToTeam;
+      if (!returnToTeam) closeDialog();
       updateTeam(app);
+      if (returnToTeam) returnToTeam();
     });
 };
 
-export const chooseTrainee = (app: App): void => {
+export const chooseTrainee = (
+  app: App,
+  query = "",
+  previous?: Trainee,
+): void => {
   const state = app.state;
+  const team = state.trainees;
   openDialog(
-    "Choose trainee",
-    `<div class="team">
-    ${state.trainees
-      .map(
-        (
-          trainee,
-        ) => `<button class="plain identity" data-trainee="${escapeHtml(trainee.id)}" aria-pressed="${trainee.id === state.selectedTraineeId}">
-      ${sprite(traineeSprite(trainee, app.pokemon))}
-      <span class="name">${traineeName(trainee)}<small>${totalStats(trainee, state.generation).toLocaleString("en-US")} ${state.generation <= 2 ? "stat experience" : "/ 510 EVs"}</small></span>
-      ${trainee.id === state.selectedTraineeId ? icon("check") : ""}
-    </button>`,
-      )
-      .join("")}
-  </div><button class="outline" data-action="add-trainee">${icon("plus")}Add trainee</button>`,
+    `Your team (${team.length})`,
+    `<div class="team-tools">
+      <input type="search" id="team-search" placeholder="Search team" aria-label="Search team by nickname, species or Pokédex number" autocomplete="off" maxlength="80" value="${escapeHtml(query)}">
+      ${team.length < MAX_TRAINEES ? `<button class="outline text-action" id="team-add">${icon("plus")}Add trainee</button>` : `<p>Team full</p>`}
+    </div>
+    <div class="team"></div>`,
   );
-  for (const button of byId("dialog").querySelectorAll<HTMLButtonElement>(
-    "[data-trainee]",
-  )) {
-    button.addEventListener("click", () => {
-      state.selectedTraineeId = button.dataset.trainee ?? null;
+  const search = byId<HTMLInputElement>("team-search");
+  const list = byId("dialog").querySelector<HTMLElement>(".team")!;
+  const refresh = () => {
+    list.innerHTML = renderTeamRows(state, app.pokemon, search.value);
+  };
+  const focusRow = (trainee: Trainee, selector: string) => {
+    const row = list.querySelector(
+      `[data-trainee="${CSS.escape(trainee.id)}"]`,
+    );
+    const button = row?.querySelector<HTMLButtonElement>(selector);
+    (button && !button.disabled
+      ? button
+      : (row?.querySelector<HTMLButtonElement>(".pick") ?? search)
+    )?.focus();
+  };
+  refresh();
+  if (previous) focusRow(previous, ".edit");
+  else {
+    list
+      .querySelector('[aria-pressed="true"]')
+      ?.scrollIntoView({ block: "nearest" });
+  }
+  search.addEventListener("input", refresh);
+  byId("dialog")
+    .querySelector("#team-add")
+    ?.addEventListener("click", () =>
+      editTrainee(app, { backToTeam: () => chooseTrainee(app) }),
+    );
+  list.addEventListener("click", (event) => {
+    if (!(event.target instanceof Element)) return;
+    const button = event.target.closest("button");
+    const id = button?.closest<HTMLElement>(".team-row")?.dataset.trainee;
+    const trainee = team.find((member) => member.id === id);
+    if (!button || !trainee) return;
+    if (button.classList.contains("pick")) {
+      state.selectedTraineeId = trainee.id;
       closeDialog();
       updateTeam(app);
-    });
-  }
+    } else if (button.classList.contains("edit")) {
+      editTrainee(app, {
+        trainee,
+        backToTeam: () => chooseTrainee(app, search.value, trainee),
+      });
+    } else {
+      const up = button.classList.contains("move-up");
+      moveTrainee(state, trainee, up ? -1 : 1);
+      updateTeam(app);
+      refresh();
+      focusRow(trainee, up ? ".move-up" : ".move-down");
+    }
+  });
 };

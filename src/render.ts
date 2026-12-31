@@ -83,6 +83,7 @@ export const renderTracker = (
   trainee: Trainee | undefined,
   generation: Generation,
   lastBattle: string,
+  teamStrip = "",
 ): string => {
   const scene =
     '<div class="scene" aria-hidden="true"><canvas width="132" height="64"></canvas></div>';
@@ -114,9 +115,9 @@ export const renderTracker = (
         )
         .join("")}</div>`
     : "";
-  return `${scene}
+  return `${scene}${teamStrip}
     <div class="tracker-top">
-      <button data-action="team" class="plain trainee-name" title="Choose trainee"><span>${traineeName(trainee)}</span>${icon("down")}</button>
+      <button data-action="team" class="plain trainee-name" title="Manage team" aria-haspopup="dialog"><span>${traineeName(trainee)}</span>${icon("down")}</button>
       <button data-action="edit-trainee" class="plain edit" aria-label="Edit trainee and totals">${icon("edit")}Edit</button>
     </div>
     <div class="total${limit && total > limit ? " warning" : ""}">

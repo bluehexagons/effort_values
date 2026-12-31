@@ -12,12 +12,18 @@ The lists contain species and forms from a generation, not game-specific encount
 
 ## Using the planner
 
-1. Choose a generation. New profiles start with a zero-point Pikachu. Use **Edit** to change its species, nickname or totals. Select the trainee name to switch or add trainees.
+1. Choose a generation. New profiles start with a zero-point Pikachu. Use **Edit** to change its species, nickname or totals. Select the trainee name to open your team and add trainees.
 2. Search by name or Pokédex number, or press `/` to jump to search. Select a stat for positive yields. **Filters** combines stats and accepts exact values, minimums like `2+` and maximums like `1-`.
 3. Scroll inside the Pokédex to browse all results. Select a row to open its details. Swipe across the picture, use the arrow buttons or press the left and right arrow keys to browse in the current search and sort order. Closing the details returns you to the last Pokémon you viewed.
 4. Use **+** on a result to record one battle for the active trainee. Open its details for multiple battles or to add it as a trainee. The batch preview shows the points the trainee can gain within their current training limits. Star common opponents and use **Saved** to filter the list.
 5. Check progress in the tracker. On phones, **Stats** expands the breakdown. **Undo** reverses one entry, including a whole batch. Each trainee keeps up to 50 undo steps in the current session. Reloading the page, resetting totals or manually changing them clears the corresponding undo history.
 6. **Share setup** copies a snapshot of the current generation, including nicknames, totals, saved Pokémon and search settings. Opening a link asks before replacing local progress for that generation. Undo history stays private.
+
+### Managing a team
+
+Each generation holds up to 50 trainees. When you have more than one, tap a sprite in the tracker to switch who receives battles. With a sprite focused, use the left and right arrow keys to switch, or Home and End to jump to the first and last members.
+
+Select **Team** or the active trainee’s name to compare stats, search by nickname, species or Pokédex number, or edit any member. Clear the search to move members up and down. Reordering and editing other members keep the active trainee selected. Removing the active trainee selects the next member, or the previous one at the end of the list. The team order and selection are saved with the generation and included in shared links.
 
 ## Data and attribution
 
@@ -90,7 +96,7 @@ are managed outside this repository. GitHub Pages deployment remains unchanged.
 - `src/app.ts` owns profile loading, the current Pokémon list, and autosave.
 - `src/controls.ts` binds search, filter, sort, generation, share, and reset controls.
 - `src/workspace.ts` handles saved Pokémon, battles, undo and drag and drop.
-- `src/trainees.ts` handles the team picker, species search and manual totals.
+- `src/trainees.ts` handles the team picker, species search and manual totals. `src/team.ts` renders the team and manages member order and removal.
 - `src/view.ts` updates the DOM; `src/render.ts` contains the HTML templates, with SVG icons from `src/icons.ts`.
 - `src/state-validation.ts` validates saved state; `src/storage.ts` handles local storage and share links.
 - `src/types.ts`, `src/data.ts`, `src/search.ts`, and `src/training.ts` hold the shared models and game logic.

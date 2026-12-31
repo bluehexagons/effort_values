@@ -73,7 +73,8 @@ const showHelp = (app: App): void => {
   openDialog(
     "How to use EV Trainer",
     `<div class="help">
-    <p><b>Pick a trainee.</b> Select the name to switch trainees, or use Edit to change species, nickname or totals. Each generation saves separately in this browser.</p>
+    <p><b>Pick a trainee.</b> Select the trainee’s name to add team members. Tap a team sprite to switch, or use the left and right arrow keys while it’s focused. Each generation saves separately in this browser.</p>
+    <p><b>Manage your team.</b> Open Team to compare stats, search by nickname, species or number, and edit any trainee. Clear the search to reorder the team with the arrows.</p>
     <p><b>Find an opponent.</b> Search by name or number, tap a stat for positive yields, or star Pokémon you battle often.</p>
     <p><b>Browse the Pokédex.</b> Scroll through the results or open a Pokémon and swipe across the picture. The arrows and left/right keys follow your current sort and filters.</p>
     <p><b>Record a battle.</b> Use Add once per win. Select a Pokémon’s name to add several battles. Undo reverses the last entry for that trainee during this session.</p>

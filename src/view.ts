@@ -4,6 +4,7 @@ import { renderTracker, statLabel } from "./render.ts";
 import { drawScene } from "./scene.ts";
 import { searchResults } from "./search.ts";
 import { showResults } from "./result-list.ts";
+import { renderTeamStrip } from "./team.ts";
 import { statLabels, statsForGeneration, type AppState } from "./types.ts";
 
 export const activeFilters = (state: AppState) =>
@@ -41,10 +42,27 @@ export const syncControls = (app: App): void => {
   renderTraining(app);
 };
 
+export const revealActiveTrainee = (previousOffset?: number): void => {
+  const strip = byId("evtracker").querySelector<HTMLElement>(".teammates");
+  const selected = strip?.querySelector<HTMLButtonElement>(
+    '[aria-pressed="true"]',
+  );
+  if (!strip || !selected) return;
+  // Scroll only the strip, keeping the Pokédex and other visible teammates in place.
+  const left = selected.offsetLeft;
+  const right = left + selected.offsetWidth;
+  const offset = previousOffset ?? strip.scrollLeft;
+  strip.scrollLeft = Math.max(
+    right - strip.clientWidth,
+    Math.min(offset, left),
+  );
+};
+
 export const renderTraining = (app: App): void => {
   const trainee = app.selectedTrainee();
   const last = trainee && app.history.last(trainee);
   const container = byId("evtracker");
+  const offset = container.querySelector(".teammates")?.scrollLeft;
   const focus = document.activeElement;
   const action =
     focus instanceof HTMLElement && container.contains(focus)
@@ -56,7 +74,9 @@ export const renderTraining = (app: App): void => {
     last
       ? `${last.source}${last.count > 1 ? ` × ${last.count}` : ""} (+${last.gained})`
       : "",
+    renderTeamStrip(app.state, app.pokemon),
   );
+  revealActiveTrainee(offset);
   const scene = container.querySelector("canvas")?.getContext("2d");
   if (scene) void drawScene(scene, trainee, app.pokemon);
   container.classList.toggle("empty-tracker", !trainee);
@@ -67,10 +87,15 @@ export const renderTraining = (app: App): void => {
       String(container.classList.contains("expanded")),
     );
   if (action) {
+    const selector =
+      action === "switch"
+        ? '.teammates [aria-pressed="true"]'
+        : `[data-action="${action}"]:enabled`;
     const target =
+      container.querySelector<HTMLButtonElement>(selector) ??
       container.querySelector<HTMLButtonElement>(
-        `[data-action="${action}"]:enabled`,
-      ) ?? container.querySelector<HTMLButtonElement>("button");
+        ".trainee-name, [data-action=add-trainee]",
+      );
     target?.focus({ preventScroll: true });
   }
 };
