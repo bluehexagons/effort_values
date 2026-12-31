@@ -38,9 +38,17 @@
         "basaltw",
         "manifest",
         "check-site",
+        "--require-complete",
         "https://bluehexagons.github.io/effort_values/"
       ],
       "every": "1d"
+    },
+    "assets": {
+      "argv": [
+        "node",
+        "scripts/check-live-assets.ts",
+        "https://bluehexagons.github.io/effort_values/"
+      ]
     }
   }
 }

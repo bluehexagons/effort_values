@@ -78,19 +78,42 @@ start the loopback preview, check, test and build. New T3 worktrees install
 the locked dependencies during setup.
 
 The [Basaltwater manifest](basaltwater.json) uses the same npm scripts as
-GitHub Actions. To run the entire pipeline from a clean install locally, stop
-the dev server first, then run these commands from the project root.
+GitHub Actions. Use a Basaltwater build that supports
+[`live_checks`](https://github.com/bluehexagons/basaltwater/blob/main/docs/services/release-and-live-checks.md).
+If `basaltw manifest live-checks --help` is unavailable, older builds may reject
+the entire manifest. The native npm commands above still work.
+
+To run the entire pipeline from a clean install locally, stop the dev server
+first, then run these commands from the project root.
 
 ```sh
 basaltw manifest survey
 basaltw manifest check
 basaltw manifest ci --dry-run
 basaltw node exec -- basaltw manifest ci
+basaltw manifest check-output --component site --mount /effort_values/ --require-complete
 ```
 
 The static component builds only `dist/` for serving. It is the only generated
 directory declared for cleanup. Worker enrollment, domains and access settings
 are managed outside this repository. GitHub Pages deployment remains unchanged.
+
+#### Check the deployed planner
+
+Run `basaltw manifest live-checks` to check GitHub Pages. To run just one check,
+append `--check site` or `--check assets`.
+
+- **site** checks the page and files referenced by HTML and CSS. A host configured
+  with Basaltwater live checks runs it daily. The manifest alone starts no timer.
+- **assets** compares the generation data, sprite sheets and meadow loaded by
+  JavaScript against this checkout’s `public/` files. Run it on demand after
+  deployment so an unpublished change to those files won’t trigger a false alarm.
+
+The asset check also works with Node alone, without installing dependencies.
+
+```sh
+node scripts/check-live-assets.ts https://bluehexagons.github.io/effort_values/
+```
 
 ## Code layout
 
